@@ -22,9 +22,8 @@ import api from "../../services/api";
 // ==========================================
 
 // Keep these endpoints aligned with backend routing.
-const CONFIG_API = "/complaints/staff/form-config";
-const CREATE_API = "/complaints/staff/create";
-
+const CONFIG_API = "/complaint-registration/staff/form-config";
+const CREATE_API = "/complaint-registration/staff/create";
 const INPUT =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 " +
   "text-sm text-[#102B52] outline-none transition " +
