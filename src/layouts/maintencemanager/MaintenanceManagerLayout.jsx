@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   ClipboardList,
+  ClipboardPlus,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -21,7 +22,7 @@ import {
 import NotificationBell from "../../modules/notifications/components/NotificationBell";
 
 // ==========================================
-// AMIMAINTAIN NAVIGATION
+// AMI MAINT. — MAINTENANCE MANAGER NAVIGATION
 // ==========================================
 
 const MAIN_MENU = [
@@ -29,6 +30,11 @@ const MAIN_MENU = [
     label: "Dashboard",
     path: "/maintenance/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Create Complaint",
+    path: "/maintenance/create-complaint",
+    icon: ClipboardPlus,
   },
   {
     label: "Complaints",
@@ -58,8 +64,10 @@ const TECHNICIAN_PAGES = [
   },
 ];
 
-// Old operational routes remain valid.
-// They are no longer separate sidebar items.
+// ==========================================
+// EXISTING COMPLAINT OPERATIONS
+// ==========================================
+
 const COMPLAINT_RELATED_PATHS = new Set([
   "/maintenance/complaints",
   "/maintenance/assign-worker",
@@ -69,8 +77,13 @@ const COMPLAINT_RELATED_PATHS = new Set([
   "/maintenance/overdue-complaints",
 ]);
 
+// ==========================================
+// PAGE TITLES
+// ==========================================
+
 const PAGE_TITLES = {
   "/maintenance/dashboard": "Dashboard",
+  "/maintenance/create-complaint": "Create Complaint",
   "/maintenance/complaints": "Complaints",
   "/maintenance/assign-worker": "Assign Technician",
   "/maintenance/assigned-jobs": "Assigned Jobs",
@@ -85,7 +98,7 @@ const PAGE_TITLES = {
 };
 
 // ==========================================
-// USER DATA
+// STORED USER
 // ==========================================
 
 function getStoredUser() {
@@ -252,7 +265,7 @@ export default function MaintenanceManagerLayout() {
             `}
           >
             <h1 className="truncate text-[20px] font-black tracking-tight">
-              AmiMaintain
+              AMI MAINT.
             </h1>
 
             <p className="mt-0.5 truncate text-[9px] font-bold uppercase tracking-wider text-amber-300">
@@ -297,9 +310,9 @@ export default function MaintenanceManagerLayout() {
           aria-label="Maintenance Manager navigation"
           className="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-2.5 py-5"
         >
-          {/* DASHBOARD AND COMPLAINTS */}
+          {/* DASHBOARD, CREATE COMPLAINT, COMPLAINTS */}
 
-          {MAIN_MENU.slice(0, 2).map((item) => {
+          {MAIN_MENU.slice(0, 3).map((item) => {
             const Icon = item.icon;
             const active = getMainActive(item);
 
@@ -410,16 +423,16 @@ export default function MaintenanceManagerLayout() {
                     end
                     onClick={closeMobileMenu}
                     className={({ isActive }) => `
-                      flex items-center gap-2
-                      rounded-lg px-3 py-2
-                      text-[12px] font-semibold
-                      transition-colors
-                      ${
-                        isActive
-                          ? "bg-white/15 text-amber-300"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white"
-                      }
-                    `}
+                        flex items-center gap-2
+                        rounded-lg px-3 py-2
+                        text-[12px] font-semibold
+                        transition-colors
+                        ${
+                          isActive
+                            ? "bg-white/15 text-amber-300"
+                            : "text-slate-300 hover:bg-white/10 hover:text-white"
+                        }
+                      `}
                   >
                     <UserCog size={15} className="shrink-0" />
 
@@ -430,9 +443,9 @@ export default function MaintenanceManagerLayout() {
             )}
           </div>
 
-          {/* EMERGENCY JOB CARDS AND REPORTS */}
+          {/* JOB CARDS AND REPORTS */}
 
-          {MAIN_MENU.slice(2).map((item) => {
+          {MAIN_MENU.slice(3).map((item) => {
             const Icon = item.icon;
             const active = getMainActive(item);
 
@@ -559,7 +572,7 @@ export default function MaintenanceManagerLayout() {
 
             <div className="min-w-0">
               <p className="hidden text-[10px] font-bold uppercase tracking-[0.13em] text-[#B48632] sm:block">
-                AMIMAINTAIN · MAINTENANCE PORTAL
+                AMI MAINT. · MAINTENANCE PORTAL
               </p>
 
               <h2 className="truncate text-base font-black text-[#102B52] sm:text-lg">
