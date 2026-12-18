@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+
 import {
   ArrowLeft,
   Building2,
@@ -11,29 +12,28 @@ import {
   MapPin,
   RefreshCw,
   Send,
-  ShieldCheck,
   Wrench,
 } from "lucide-react";
 
 import api from "../../services/api";
 
 // ==========================================
-// AMI MAINT. — STAFF CREATE COMPLAINT
-// Manager / Warden / Technician
+// AMI MAINT. — COMPLAINT REGISTRATION
 // ==========================================
 
+// Keep these endpoints aligned with backend routing.
 const CONFIG_API = "/complaints/staff/form-config";
 const CREATE_API = "/complaints/staff/create";
 
 const INPUT =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 " +
   "text-sm text-[#102B52] outline-none transition " +
-  "focus:border-amber-400 focus:ring-2 focus:ring-amber-100 " +
+  "focus:border-[#D6AD59] focus:ring-2 focus:ring-amber-100 " +
   "disabled:cursor-not-allowed disabled:bg-slate-100";
 
 const LABEL = "mb-2 block text-sm font-semibold text-slate-700";
 
-const initialForm = {
+const INITIAL_FORM = {
   locationType: "",
   locationId: "",
   category: "",
@@ -48,29 +48,41 @@ const initialForm = {
   endTime: "12:00",
 };
 
-const clean = (value) => String(value ?? "").trim();
-
 const TYPE_NAMES = {
   HOSTEL: "Hostel",
   BLOCK: "Academic Block",
   OTHER: "Other Location",
 };
 
-const ROLE_NAMES = {
-  MAINTENANCE_MANAGER: "Maintenance Manager",
-  WARDEN: "Warden",
-  TECHNICIAN: "Technician",
-  WORKER: "Technician",
-};
+const clean = (value) => String(value ?? "").trim();
 
-function Field({ label, required, hint, children }) {
+function errorMessage(error, fallback) {
+  if (error?.response?.status === 404) {
+    return "Complaint registration service not found (404). Please check the backend API route.";
+  }
+
+  return error?.response?.data?.message || error?.message || fallback;
+}
+
+function toMinutes(value) {
+  if (!/^\d{2}:\d{2}$/.test(value || "")) {
+    return null;
+  }
+
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function Field({ label, required = false, hint, children }) {
   return (
     <div className="min-w-0">
       <label className={LABEL}>
         {label}
         {required && <span className="ml-1 text-red-500">*</span>}
       </label>
+
       {children}
+
       {hint && (
         <p className="mt-1.5 text-xs leading-5 text-slate-500">{hint}</p>
       )}
@@ -82,14 +94,14 @@ export default function StaffCreateComplaint() {
   const navigate = useNavigate();
 
   const [config, setConfig] = useState(null);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [createdComplaint, setCreatedComplaint] = useState(null);
 
   // ========================================
-  // LOAD ROLE-BASED FORM CONFIG
+  // LOAD FORM CONFIGURATION
   // ========================================
 
   const loadConfig = useCallback(async () => {
@@ -100,33 +112,33 @@ export default function StaffCreateComplaint() {
       const { data } = await api.get(CONFIG_API);
 
       if (!data?.success) {
-        throw new Error(data?.message || "Unable to load form");
+        throw new Error(data?.message || "Unable to load complaint form");
       }
 
       setConfig(data);
 
-      const types = data.allowedLocationTypes || ["HOSTEL", "BLOCK", "OTHER"];
+      const types = Array.isArray(data.allowedLocationTypes)
+        ? data.allowedLocationTypes
+        : ["HOSTEL", "BLOCK", "OTHER"];
 
       const firstType = types[0] || "";
 
-      const defaultHostel =
+      const assignedHostel =
         data.role === "WARDEN" && data.hostels?.length === 1
-          ? data.hostels[0].id
+          ? String(data.hostels[0].id)
           : "";
 
       setForm((previous) => ({
         ...previous,
         locationType: firstType,
-        locationId: defaultHostel,
+        locationId: assignedHostel,
+        issueLocation: "",
+        roomNumber: "",
+        floor: "",
       }));
     } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        err.message ||
-        "Unable to load complaint form";
-
-      setError(message);
-      toast.error(message);
+      setConfig(null);
+      setError(errorMessage(err, "Unable to load complaint options"));
     } finally {
       setLoading(false);
     }
@@ -137,7 +149,7 @@ export default function StaffCreateComplaint() {
   }, [loadConfig]);
 
   // ========================================
-  // LOCATION OPTIONS
+  // FORM OPTIONS
   // ========================================
 
   const allowedTypes = config?.allowedLocationTypes || [];
@@ -176,10 +188,8 @@ export default function StaffCreateComplaint() {
       ? selectedLocation.areas
       : [];
 
-  const roleName = ROLE_NAMES[config?.role] || "Staff";
-
   // ========================================
-  // FORM HELPERS
+  // FORM UPDATES
   // ========================================
 
   const update = (field, value) => {
@@ -227,7 +237,7 @@ export default function StaffCreateComplaint() {
   };
 
   // ========================================
-  // CREATE COMPLAINT
+  // SUBMIT COMPLAINT
   // ========================================
 
   const handleSubmit = async (event) => {
@@ -235,47 +245,63 @@ export default function StaffCreateComplaint() {
 
     if (saving) return;
 
-    if (!form.locationType || !selectedLocation) {
-      toast.error("Select a valid complaint location");
+    if (!selectedLocation || !form.locationType) {
+      toast.error("Please select a valid location");
       return;
     }
 
-    if (!form.category) {
-      toast.error("Select a maintenance category");
+    if (!form.category || !selectedCategory) {
+      toast.error("Please select a maintenance category");
       return;
     }
 
     if (!clean(form.title)) {
-      toast.error("Enter complaint title");
+      toast.error("Please enter a complaint title");
       return;
     }
 
-    if (
-      clean(form.description).length < 10 ||
-      clean(form.description).length > 1500
-    ) {
-      toast.error("Description must contain 10–1500 characters");
+    const description = clean(form.description);
+
+    if (description.length < 10 || description.length > 1500) {
+      toast.error("Description must contain 10 to 1500 characters");
       return;
     }
 
     if (!clean(form.issueLocation)) {
-      toast.error("Enter the exact issue location");
+      toast.error("Please specify the issue location");
       return;
+    }
+
+    if (form.useVisitTime) {
+      const start = toMinutes(form.startTime);
+      const end = toMinutes(form.endTime);
+
+      if (
+        start === null ||
+        end === null ||
+        start < 600 ||
+        start > 900 ||
+        end > 1020 ||
+        end - start < 120
+      ) {
+        toast.error("Select a minimum 2-hour window between 10 AM and 5 PM");
+        return;
+      }
     }
 
     setSaving(true);
     setError("");
+    setCreatedComplaint(null);
 
     try {
       const payload = {
         locationKey: `${form.locationType}:${selectedLocation.id}`,
 
         category: form.category,
-
-        subCategory: form.subCategory || form.title,
+        subCategory: clean(form.subCategory) || clean(form.title),
 
         title: clean(form.title),
-        description: clean(form.description),
+        description,
 
         issueLocation: clean(form.issueLocation),
         roomNumber: clean(form.roomNumber),
@@ -292,14 +318,12 @@ export default function StaffCreateComplaint() {
       const { data } = await api.post(CREATE_API, payload);
 
       if (!data?.success) {
-        throw new Error(data?.message || "Complaint creation failed");
+        throw new Error(data?.message || "Complaint submission failed");
       }
 
       setCreatedComplaint(data.complaint);
 
-      toast.success(
-        `Complaint ${data.complaint?.complaintId || ""} created successfully`,
-      );
+      toast.success("Complaint submitted successfully");
 
       setForm((previous) => ({
         ...previous,
@@ -311,10 +335,7 @@ export default function StaffCreateComplaint() {
         floor: "",
       }));
     } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        err.message ||
-        "Unable to create complaint";
+      const message = errorMessage(err, "Unable to submit complaint");
 
       setError(message);
       toast.error(message);
@@ -328,15 +349,15 @@ export default function StaffCreateComplaint() {
   // ========================================
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] px-4 py-5 sm:px-6 lg:px-8">
+    <div className="w-full min-w-0 pb-8">
       <div className="mx-auto max-w-5xl space-y-5">
-        {/* HEADER */}
+        {/* TOP ACTIONS */}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#102B52] hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#102B52] transition hover:bg-slate-50"
           >
             <ArrowLeft size={17} />
             Back
@@ -346,49 +367,42 @@ export default function StaffCreateComplaint() {
             type="button"
             onClick={loadConfig}
             disabled={loading || saving}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#102B52] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#102B52] transition hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh Options
           </button>
         </div>
 
-        {/* HERO */}
+        {/* PROFESSIONAL HEADER */}
 
-        <section className="rounded-3xl bg-[#082759] p-6 text-white shadow-lg sm:p-8">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-amber-300">
-            <ShieldCheck size={15} />
-            AMI MAINT. · STAFF OPERATIONS
-          </div>
+        <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#081B35] via-[#102E55] to-[#204779] p-6 text-white shadow-lg sm:p-8">
+          <div className="pointer-events-none absolute -right-12 -top-20 h-52 w-52 rounded-full border-[35px] border-white/[0.04]" />
 
-          <div className="flex items-start gap-4">
-            <div className="rounded-2xl bg-white/10 p-3">
-              <ClipboardPlus size={27} className="text-amber-300" />
+          <div className="relative z-10">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#D6AD59]/30 bg-[#D6AD59]/10 px-3 py-1.5">
+              <ClipboardPlus size={14} className="text-[#E8C477]" />
+
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#E8C477]">
+                AMI MAINT. · COMPLAINT REGISTRATION
+              </span>
             </div>
 
-            <div>
-              <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                Create Complaint
-              </h1>
+            <h1 className="mt-5 text-2xl font-black tracking-tight sm:text-3xl">
+              Create Complaint
+            </h1>
 
-              <p className="mt-2 text-sm leading-6 text-slate-200">
-                Register campus maintenance problems for Manager review,
-                Technician assignment and material requests.
-              </p>
-
-              {config && (
-                <p className="mt-3 text-xs font-semibold text-amber-300">
-                  Logged-in Role: {roleName}
-                </p>
-              )}
-            </div>
+            <p className="mt-3 max-w-2xl text-[13px] leading-6 text-slate-300">
+              Register maintenance issues across university facilities. Track
+              requests through assignment, material approval and resolution.
+            </p>
           </div>
         </section>
 
         {/* LOADING */}
 
         {loading && (
-          <div className="flex items-center justify-center gap-3 rounded-2xl bg-white p-10 text-slate-600 shadow-sm">
+          <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-10 text-slate-600">
             <Loader2 size={22} className="animate-spin" />
             Loading complaint options...
           </div>
@@ -399,49 +413,63 @@ export default function StaffCreateComplaint() {
         {!loading && error && (
           <div
             role="alert"
-            className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            className="rounded-2xl border border-red-200 bg-red-50 p-4"
           >
-            {error}
+            <p className="text-sm font-semibold text-red-700">{error}</p>
+
+            {!config && (
+              <button
+                type="button"
+                onClick={loadConfig}
+                className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-red-700 underline"
+              >
+                <RefreshCw size={14} />
+                Retry Loading
+              </button>
+            )}
           </div>
         )}
 
         {/* SUCCESS */}
 
         {createdComplaint && (
-          <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-            <CheckCircle2 size={23} className="shrink-0 text-emerald-600" />
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 size={24} className="shrink-0 text-emerald-600" />
 
-            <div>
-              <p className="font-bold text-emerald-800">
-                Complaint registered successfully
-              </p>
+              <div>
+                <h3 className="font-bold text-emerald-900">
+                  Complaint Registered Successfully
+                </h3>
 
-              <p className="mt-1 text-sm text-emerald-700">
-                Complaint ID: <strong>{createdComplaint.complaintId}</strong>
-              </p>
+                <p className="mt-1 text-sm text-emerald-800">
+                  Complaint ID: <strong>{createdComplaint.complaintId}</strong>
+                </p>
 
-              <p className="mt-1 text-xs text-emerald-700">
-                Complaint is now available for Maintenance Manager review.
-              </p>
+                <p className="mt-2 text-xs leading-5 text-emerald-700">
+                  Your request has been recorded and submitted for maintenance
+                  processing.
+                </p>
+              </div>
             </div>
           </div>
         )}
 
-        {/* MAIN FORM */}
+        {/* COMPLAINT FORM */}
 
         {!loading && config && (
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* SECTION 1 */}
+            {/* LOCATION */}
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-[#102B52]">
-                  <MapPin size={20} className="text-amber-600" />
+                <h2 className="flex items-center gap-2 text-base font-black text-[#102B52]">
+                  <MapPin size={19} className="text-[#B88A36]" />
                   Complaint Location
                 </h2>
 
                 <p className="mt-1 text-xs text-slate-500">
-                  Select a location maintained by Campus Admin.
+                  Select the campus location where maintenance is required.
                 </p>
               </div>
 
@@ -492,8 +520,8 @@ export default function StaffCreateComplaint() {
                     required
                     hint={
                       locationAreas.length
-                        ? "Select an area configured by Admin. Add cabin or equipment details in the complaint description."
-                        : "Example: Manager Cabin, Warden Office, Room 105, Corridor or Power House Control Room."
+                        ? "Select an available area. Include additional equipment details in the description."
+                        : "Example: Manager Cabin, Warden Office, Corridor or Room 105."
                     }
                   >
                     {locationAreas.length ? (
@@ -520,7 +548,7 @@ export default function StaffCreateComplaint() {
                         onChange={(e) =>
                           update("issueLocation", e.target.value)
                         }
-                        placeholder="e.g. Maintenance Manager Cabin"
+                        placeholder="Enter exact issue location"
                         maxLength={200}
                         required
                       />
@@ -533,7 +561,7 @@ export default function StaffCreateComplaint() {
                     className={INPUT}
                     value={form.roomNumber}
                     onChange={(e) => update("roomNumber", e.target.value)}
-                    placeholder="e.g. 105 / Office-2"
+                    placeholder="Room / Office Number"
                     maxLength={100}
                   />
                 </Field>
@@ -550,11 +578,12 @@ export default function StaffCreateComplaint() {
 
                 {selectedLocation && (
                   <div className="sm:col-span-2">
-                    <div className="flex items-start gap-3 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
-                      <Building2 size={18} className="mt-0.5 shrink-0" />
+                    <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
+                      <Building2 size={18} className="shrink-0" />
 
                       <span>
-                        Selected: <strong>{selectedLocation.name}</strong>
+                        Selected Location:{" "}
+                        <strong>{selectedLocation.name}</strong>
                         {selectedLocation.code && ` (${selectedLocation.code})`}
                       </span>
                     </div>
@@ -563,13 +592,13 @@ export default function StaffCreateComplaint() {
               </div>
             </section>
 
-            {/* SECTION 2 */}
+            {/* MAINTENANCE ISSUE */}
 
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-[#102B52]">
-                  <Wrench size={20} className="text-amber-600" />
-                  Maintenance Issue
+                <h2 className="flex items-center gap-2 text-base font-black text-[#102B52]">
+                  <Wrench size={19} className="text-[#B88A36]" />
+                  Maintenance Issue Details
                 </h2>
               </div>
 
@@ -612,7 +641,7 @@ export default function StaffCreateComplaint() {
                       value={form.subCategory}
                       onChange={(e) => update("subCategory", e.target.value)}
                       maxLength={150}
-                      placeholder="e.g. LED Tube Light"
+                      placeholder="Specify issue type"
                     />
                   )}
                 </Field>
@@ -623,7 +652,7 @@ export default function StaffCreateComplaint() {
                       className={INPUT}
                       value={form.title}
                       onChange={(e) => update("title", e.target.value)}
-                      placeholder="e.g. LED Tube Light Not Working"
+                      placeholder="Briefly describe the issue"
                       maxLength={150}
                       required
                     />
@@ -634,48 +663,50 @@ export default function StaffCreateComplaint() {
                   <Field
                     label="Complaint Description"
                     required
-                    hint="Describe the issue clearly. Minimum 10 characters."
+                    hint="Provide details about the problem. Minimum 10 characters."
                   >
                     <textarea
                       className={`${INPUT} min-h-32 resize-y`}
                       value={form.description}
                       onChange={(e) => update("description", e.target.value)}
                       maxLength={1500}
-                      placeholder="Example: The LED tube light in the Maintenance Manager cabin is not working and needs inspection or replacement."
+                      placeholder="Describe the maintenance issue and any relevant details..."
                       required
                     />
 
-                    <div className="mt-1 text-right text-xs text-slate-400">
+                    <p className="mt-1 text-right text-xs text-slate-400">
                       {form.description.length}/1500
-                    </div>
+                    </p>
                   </Field>
                 </div>
 
                 {selectedCategory && (
                   <div className="sm:col-span-2">
-                    <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                      Priority is automatically determined by Admin's category
-                      configuration:{" "}
-                      <strong>{selectedCategory.priority}</strong>
-                    </p>
+                    <div className="rounded-xl border border-amber-100 bg-amber-50 p-4 text-xs text-amber-900">
+                      Priority:{" "}
+                      <strong>{selectedCategory.priority || "MEDIUM"}</strong>
+                      <span className="ml-1">
+                        — determined automatically from the configured category.
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
             </section>
 
-            {/* SECTION 3 */}
+            {/* PREFERRED VISIT */}
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-3">
-                <Clock3 size={21} className="text-amber-600" />
+                <Clock3 size={21} className="text-[#B88A36]" />
 
                 <div>
-                  <h2 className="text-lg font-bold text-[#102B52]">
+                  <h2 className="text-base font-black text-[#102B52]">
                     Preferred Maintenance Visit
                   </h2>
 
                   <p className="mt-1 text-xs text-slate-500">
-                    Optional for staff-created complaints.
+                    Optional availability preference.
                   </p>
                 </div>
               </div>
@@ -687,12 +718,12 @@ export default function StaffCreateComplaint() {
                   onChange={(e) => update("useVisitTime", e.target.checked)}
                   className="h-4 w-4 accent-[#102B52]"
                 />
-                Specify preferred visit window
+                Specify a preferred visit window
               </label>
 
               {form.useVisitTime && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <Field label="Start Time">
+                  <Field label="Start Time" required>
                     <input
                       type="time"
                       className={INPUT}
@@ -704,7 +735,7 @@ export default function StaffCreateComplaint() {
                     />
                   </Field>
 
-                  <Field label="End Time">
+                  <Field label="End Time" required>
                     <input
                       type="time"
                       className={INPUT}
@@ -716,9 +747,10 @@ export default function StaffCreateComplaint() {
                     />
                   </Field>
 
-                  <p className="text-xs text-slate-500 sm:col-span-2">
-                    Timing must be between 10:00 AM and 5:00 PM, with at least 2
-                    hours of availability.
+                  <p className="text-xs leading-5 text-slate-500 sm:col-span-2">
+                    Available hours: 10:00 AM–5:00 PM. Select one continuous
+                    window of at least 2 hours. This is a preference, not a
+                    confirmed appointment.
                   </p>
                 </div>
               )}
@@ -726,10 +758,10 @@ export default function StaffCreateComplaint() {
 
             {/* SUBMIT */}
 
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-slate-500">
-                Complaint will be submitted as PENDING. Material issuance
-                requires the existing Maintenance Manager and Store workflow.
+            <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-xl text-xs leading-5 text-slate-500">
+                New complaints are registered with Pending status and processed
+                through the existing maintenance workflow.
               </p>
 
               <button
