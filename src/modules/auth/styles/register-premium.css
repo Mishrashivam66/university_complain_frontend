@@ -1,0 +1,964 @@
+/* AMIMAINT. — Approved Registration Design */
+
+.amm-register-page {
+  --amm-navy: #102535;
+  --amm-copper: #a45c2e;
+  --amm-cream: #faf4ed;
+
+  color: #122735;
+  background: #f7eee6;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+}
+
+.amm-register-page *,
+.amm-register-page *::before,
+.amm-register-page *::after {
+  box-sizing: border-box;
+}
+
+.amm-register-page a {
+  text-decoration: none;
+}
+
+.amm-register-page button,
+.amm-register-page input,
+.amm-register-page select {
+  font: inherit;
+}
+
+/* ========================================
+   MAIN SECTIONS
+======================================== */
+
+.amm-visual {
+  position: relative;
+  overflow: hidden;
+  background: #0e2636;
+}
+
+.amm-mobile-hero {
+  display: none;
+}
+
+.amm-workspace {
+  position: relative;
+  min-width: 0;
+  background: #f7f0e8;
+}
+
+.amm-back {
+  position: absolute;
+  z-index: 5;
+
+  left: 32px;
+  top: 26px;
+
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+
+  color: #725e52;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.amm-back:hover {
+  color: #a05a2f;
+}
+
+.amm-workspace::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+
+  background:
+    radial-gradient(
+      circle at 90% 10%,
+      transparent 12%,
+      rgba(176, 116, 62, 0.17) 12.12%,
+      transparent 12.3%
+    ),
+    radial-gradient(
+      circle at 103% 24%,
+      transparent 29%,
+      rgba(176, 116, 62, 0.12) 29.12%,
+      transparent 29.27%
+    ),
+    linear-gradient(130deg, transparent 68%, rgba(213, 166, 119, 0.12));
+}
+
+/* ========================================
+   PHONE MOCKUP
+======================================== */
+
+.amm-phone {
+  position: relative;
+  z-index: 1;
+}
+
+.amm-phone-frame {
+  background: #121314;
+  padding: 8px;
+
+  border: 2px solid #a77a4f;
+  border-radius: 57px;
+
+  box-shadow:
+    0 24px 64px rgba(14, 24, 29, 0.26),
+    0 0 0 2px #26231f;
+}
+
+.amm-screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  background:
+    radial-gradient(
+      circle at 120% 6%,
+      rgba(236, 189, 140, 0.21),
+      transparent 30%
+    ),
+    linear-gradient(155deg, #fcf8f2, #f9eee4 85%);
+
+  border-radius: 48px;
+}
+
+.amm-status {
+  position: relative;
+  flex: 0 0 47px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 22px;
+
+  font-weight: 800;
+  font-size: 13px;
+  color: #0f1922;
+}
+
+.amm-dynamic-island {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+
+  transform: translateX(-50%);
+
+  background: #101216;
+  width: 105px;
+  height: 27px;
+  border-radius: 40px;
+}
+
+.amm-status-signals {
+  font-size: 12px;
+  letter-spacing: -1px;
+}
+
+.amm-screen-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  padding: 7px 14px 24px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #ddcbbb transparent;
+}
+
+.amm-screen-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+
+  padding: 4px 0 15px;
+  color: #122735;
+}
+
+.amm-screen-symbol {
+  font-family: Georgia, serif;
+  font-size: 39px;
+  line-height: 1;
+  color: #b67c4c;
+}
+
+.amm-screen-brand strong {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  line-height: 1;
+}
+
+.amm-screen-brand strong span {
+  color: #b87341;
+}
+
+.amm-screen-brand small {
+  color: #856e5c;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+/* ========================================
+   FORM CARD
+======================================== */
+
+.amm-form-card {
+  position: relative;
+  overflow: hidden;
+
+  border-radius: 28px;
+  padding: 23px 21px 25px;
+
+  background: rgba(255, 251, 246, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+
+  box-shadow:
+    0 12px 30px rgba(96, 67, 46, 0.13),
+    0 1px 1px rgba(96, 67, 46, 0.1);
+}
+
+.amm-form-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  width: 44px;
+  height: 44px;
+
+  background: linear-gradient(130deg, #ba713a, #ebad68);
+
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+.amm-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #a45c30;
+
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.5;
+  letter-spacing: 0.15em;
+
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f6e3d1;
+}
+
+.amm-form-card h2 {
+  margin: 20px 0 9px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(29px, 3.2vw, 39px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  color: #122a3a;
+}
+
+.amm-form-card h2 strong {
+  font-weight: 600;
+}
+
+.amm-form-card h2 em {
+  font-style: normal;
+  color: #9c542c;
+}
+
+.amm-intro {
+  margin: 0;
+
+  font-size: 12px;
+  line-height: 1.55;
+  color: #46515a;
+}
+
+/* ========================================
+   FORM FIELDS
+======================================== */
+
+.amm-form {
+  display: grid;
+  gap: 0;
+  margin-top: 18px;
+}
+
+.amm-grid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  column-gap: 12px;
+  row-gap: 13px;
+}
+
+.amm-field {
+  min-width: 0;
+}
+
+.amm-field--wide {
+  grid-column: 1 / -1;
+}
+
+.amm-field label {
+  display: block;
+
+  font-size: 11px;
+  font-weight: 750;
+  color: #1b2830;
+  margin-bottom: 6px;
+}
+
+.amm-input-wrap {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.amm-input-wrap > svg {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+
+  left: 11px;
+  color: #58656d;
+}
+
+.amm-input-wrap input,
+.amm-input-wrap select {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+
+  border-radius: 9px;
+  background: #fcf9f5;
+  color: #172a36;
+
+  border: 1px solid #d6c8ba;
+  padding: 0 9px 0 37px;
+
+  font-size: 12px;
+  outline: 0;
+
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.amm-input-wrap input::placeholder {
+  color: #7d8388;
+  opacity: 0.95;
+}
+
+.amm-input-wrap input:focus,
+.amm-input-wrap select:focus {
+  border-color: #b77749;
+
+  box-shadow: 0 0 0 3px rgba(190, 130, 76, 0.15);
+}
+
+.amm-input-wrap input:disabled,
+.amm-input-wrap select:disabled {
+  background: #eee8e2;
+  cursor: not-allowed;
+}
+
+.amm-input-wrap input.amm-input-toggle {
+  padding-right: 36px;
+}
+
+.amm-eye {
+  position: absolute;
+  right: 3px;
+  z-index: 2;
+
+  display: grid;
+  place-items: center;
+
+  color: #51616e;
+  border: 0;
+  background: transparent;
+
+  padding: 9px;
+  cursor: pointer;
+}
+
+.amm-eye:hover {
+  color: #a26136;
+}
+
+/* ========================================
+   HOSTEL
+======================================== */
+
+.amm-hostel-checkbox {
+  margin: 16px 0 15px;
+
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+
+  cursor: pointer;
+}
+
+.amm-hostel-checkbox > input {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+
+  flex: 0 0 21px;
+  accent-color: #9a6038;
+  cursor: pointer;
+}
+
+.amm-hostel-checkbox span {
+  display: grid;
+  gap: 3px;
+}
+
+.amm-hostel-checkbox strong {
+  font-size: 13px;
+  color: #142536;
+}
+
+.amm-hostel-checkbox small {
+  color: #53616b;
+  line-height: 1.5;
+  font-size: 11px;
+}
+
+.amm-hostel-panel {
+  padding: 14px;
+  margin-bottom: 15px;
+
+  border: 1px solid #e4cbb5;
+  background: #fff5e9;
+  border-radius: 13px;
+}
+
+.amm-hostel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  color: #90512b;
+  font-weight: 800;
+  font-size: 12px;
+  margin-bottom: 13px;
+}
+
+.amm-hostel-error {
+  color: #a22929;
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+
+/* ========================================
+   BUTTON AND FOOTER
+======================================== */
+
+.amm-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+
+  padding: 12px;
+  width: 100%;
+  min-height: 50px;
+
+  border: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 10px;
+
+  background: linear-gradient(
+    110deg,
+    #87512d 0%,
+    #694023 83%,
+    #df9b54 83%,
+    #e4ab67 100%
+  );
+
+  box-shadow: 0 7px 14px rgba(105, 58, 24, 0.17);
+
+  cursor: pointer;
+}
+
+.amm-submit:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.amm-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.amm-login-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+
+  margin-top: 20px;
+  padding-top: 17px;
+
+  border-top: 1px solid #e8ded5;
+  font-size: 12px;
+}
+
+.amm-login-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  font-weight: 800;
+  color: #a75c2d;
+}
+
+.amm-security-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+
+  color: #9a928a;
+  text-align: center;
+
+  font-size: 10px;
+  line-height: 1.5;
+  margin: 15px 0 0;
+}
+
+.amm-alert {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+
+  padding: 11px;
+  margin-bottom: 14px;
+
+  background: #fff0eb;
+  border: 1px solid #efc2ab;
+  color: #953e29;
+  border-radius: 10px;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.amm-alert svg {
+  flex-shrink: 0;
+}
+
+.amm-alert--success {
+  background: #edf9f3;
+  color: #186f45;
+  border-color: #b3dbc5;
+}
+
+.amm-home-indicator {
+  position: absolute;
+  z-index: 2;
+
+  height: 5px;
+  width: 106px;
+
+  border-radius: 999px;
+  bottom: 10px;
+  left: 50%;
+
+  transform: translateX(-50%);
+  background: #161515;
+}
+
+.amm-page-note {
+  position: relative;
+  z-index: 2;
+  max-width: 480px;
+
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #806b5f;
+
+  padding: 0 10px;
+}
+
+/* ========================================
+   DESKTOP — APPROVED ORIGINAL ARTWORK
+======================================== */
+
+@media (min-width: 1024px) {
+  .amm-register-page {
+    display: grid;
+
+    grid-template-columns:
+      minmax(0, 56%)
+      minmax(0, 44%);
+
+    min-height: 100dvh;
+  }
+
+  .amm-visual {
+    min-height: 100dvh;
+
+    background-image: url("/images/amimaint-register-art.webp");
+
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .amm-workspace {
+    min-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 35px 20px 25px;
+  }
+
+  .amm-back {
+    top: 19px;
+    left: 28px;
+  }
+
+  .amm-phone {
+    width: min(100%, 460px);
+    height: min(91dvh, 940px);
+    min-height: 620px;
+
+    margin: auto;
+  }
+
+  .amm-phone-frame {
+    width: 100%;
+    height: 100%;
+  }
+
+  .amm-screen {
+    height: 100%;
+  }
+
+  .amm-page-note {
+    margin: 13px auto 0;
+  }
+}
+
+/* ========================================
+   TABLET
+======================================== */
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .amm-visual {
+    min-height: 255px;
+  }
+
+  .amm-mobile-hero {
+    display: block;
+
+    width: min(680px, 100%);
+    margin: auto;
+    padding: 26px 30px 50px;
+  }
+
+  .amm-mobile-brand {
+    color: #fff;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+  }
+
+  .amm-mobile-brand span {
+    color: #eab371;
+  }
+
+  .amm-mobile-kicker {
+    display: block;
+    margin-top: 18px;
+
+    color: #d5a96b;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+  }
+
+  .amm-mobile-hero h1 {
+    margin: 10px 0 0;
+
+    color: white;
+    font-family: Georgia, serif;
+
+    font-size: 34px;
+    line-height: 1.13;
+    max-width: 580px;
+  }
+
+  .amm-mobile-hero em {
+    font-style: normal;
+    color: #e7b47c;
+  }
+
+  .amm-workspace {
+    min-height: calc(100dvh - 255px);
+
+    padding: 0 22px 40px;
+
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+  }
+
+  .amm-back {
+    display: none;
+  }
+
+  .amm-phone {
+    width: min(100%, 640px);
+    margin-top: -38px;
+  }
+
+  .amm-phone-frame {
+    padding: 0;
+    border: 0;
+    border-radius: 25px;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .amm-screen {
+    height: auto;
+    overflow: visible;
+    border-radius: 25px;
+    background: transparent;
+  }
+
+  .amm-status,
+  .amm-screen-brand,
+  .amm-home-indicator {
+    display: none;
+  }
+
+  .amm-screen-scroll {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .amm-form-card {
+    padding: 34px;
+  }
+
+  .amm-form-card h2 {
+    font-size: 43px;
+  }
+
+  .amm-page-note {
+    margin-top: 18px;
+  }
+}
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 699px) {
+  .amm-visual {
+    min-height: 236px;
+
+    background:
+      radial-gradient(circle at 87% 0%, #264354 0%, transparent 40%),
+      linear-gradient(135deg, #0d2433, #122f40);
+  }
+
+  .amm-visual::after {
+    content: "AMIMAINT.";
+
+    position: absolute;
+    right: -24px;
+    bottom: 10px;
+
+    font-size: clamp(47px, 13vw, 84px);
+    letter-spacing: -0.09em;
+    font-weight: 950;
+
+    color: rgba(219, 164, 97, 0.12);
+    pointer-events: none;
+  }
+
+  .amm-mobile-hero {
+    display: block;
+    position: relative;
+    z-index: 1;
+
+    padding: 24px 22px 67px;
+  }
+
+  .amm-mobile-brand {
+    display: inline-block;
+
+    font-size: 25px;
+    letter-spacing: 0.03em;
+    color: #fff;
+    font-weight: 900;
+  }
+
+  .amm-mobile-brand span {
+    color: #e5ae6c;
+  }
+
+  .amm-mobile-kicker {
+    display: block;
+
+    color: #e5ae6c;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+
+    margin-top: 17px;
+  }
+
+  .amm-mobile-hero h1 {
+    font-family: Georgia, serif;
+    color: #fff;
+    font-weight: 500;
+
+    font-size: clamp(24px, 6.8vw, 34px);
+    line-height: 1.1;
+
+    margin: 8px 0 0;
+    max-width: 390px;
+  }
+
+  .amm-mobile-hero em {
+    font-style: normal;
+    color: #e5ae6c;
+  }
+
+  .amm-workspace {
+    padding: 0 12px 28px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .amm-back {
+    display: none;
+  }
+
+  .amm-phone {
+    width: 100%;
+    max-width: 510px;
+    margin-top: -38px;
+  }
+
+  .amm-phone-frame {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 25px;
+    padding: 0;
+  }
+
+  .amm-screen {
+    height: auto;
+    overflow: visible;
+    border-radius: 23px;
+    background: transparent;
+  }
+
+  .amm-status,
+  .amm-screen-brand,
+  .amm-home-indicator {
+    display: none;
+  }
+
+  .amm-screen-scroll {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .amm-form-card {
+    padding: 24px 19px;
+    border-radius: 23px;
+  }
+
+  .amm-form-card h2 {
+    font-size: clamp(32px, 9vw, 39px);
+  }
+
+  .amm-form {
+    margin-top: 23px;
+  }
+
+  .amm-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 15px;
+  }
+
+  .amm-field--wide {
+    grid-column: auto;
+  }
+
+  .amm-input-wrap input,
+  .amm-input-wrap select {
+    height: 49px;
+    font-size: 14px;
+  }
+
+  .amm-page-note {
+    margin: 16px auto 0;
+  }
+}
+
+@media (max-width: 370px) {
+  .amm-form-card {
+    padding: 22px 14px;
+  }
+
+  .amm-kicker {
+    font-size: 8px;
+  }
+
+  .amm-form-card h2 {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amm-register-page * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,1331 @@
+/* ==========================================
+   AMI MAINT. PREMIUM LOGIN PAGE
+========================================== */
+
+.aml-page {
+  --aml-navy: #0c1e2c;
+  --aml-gold: #b58a43;
+  --aml-ivory: #faf5ed;
+  --aml-text: #172733;
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+
+  background:
+    radial-gradient(ellipse at 25% 10%, #263d50 0%, transparent 45%),
+    linear-gradient(135deg, #102331 0%, #0b1b29 48%, #172d3d 100%);
+
+  font-family: "Inter", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.aml-page *,
+.aml-page *::before,
+.aml-page *::after {
+  box-sizing: border-box;
+}
+
+.aml-page button,
+.aml-page input {
+  font: inherit;
+}
+
+.aml-page a {
+  text-decoration: none;
+}
+
+/* ==========================================
+   BACKGROUND ARTWORK
+========================================== */
+
+.aml-artwork {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aml-watermark {
+  position: absolute;
+  top: 37%;
+  left: -2%;
+
+  font-size: clamp(90px, 14vw, 230px);
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+
+  background: linear-gradient(
+    180deg,
+    rgba(220, 190, 135, 0.15),
+    rgba(183, 133, 59, 0.04)
+  );
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+
+  transform: rotate(-8deg);
+  user-select: none;
+}
+
+.aml-orbit {
+  position: absolute;
+  border: 1px solid rgba(221, 181, 109, 0.19);
+  border-radius: 50%;
+  transform: rotate(-32deg);
+}
+
+.aml-orbit-one {
+  width: 780px;
+  height: 350px;
+  left: -100px;
+  top: 30%;
+}
+
+.aml-orbit-two {
+  width: 900px;
+  height: 450px;
+  left: -180px;
+  top: 32%;
+}
+
+.aml-orbit-three {
+  width: 1000px;
+  height: 500px;
+  left: -180px;
+  top: 40%;
+}
+
+.aml-star {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffe6a5;
+
+  box-shadow:
+    0 0 8px #ffe5a0,
+    0 0 20px #d4a54f,
+    0 0 35px #d4a54f;
+}
+
+.aml-star-one {
+  top: 27%;
+  left: 34%;
+}
+
+.aml-star-two {
+  top: 55%;
+  left: 17%;
+}
+
+.aml-star-three {
+  top: 67%;
+  left: 42%;
+}
+
+.aml-art-icon {
+  position: absolute;
+  color: #d4ae68;
+  opacity: 0.3;
+  stroke-width: 0.8;
+}
+
+.aml-icon-one {
+  width: 66px;
+  height: 66px;
+  top: 57%;
+  left: 9%;
+}
+
+.aml-icon-two {
+  width: 76px;
+  height: 76px;
+  top: 49%;
+  left: 38%;
+  transform: rotate(-12deg);
+}
+
+.aml-icon-three {
+  width: 70px;
+  height: 70px;
+  bottom: 18%;
+  left: 6%;
+}
+
+.aml-icon-four {
+  width: 95px;
+  height: 95px;
+  top: 14%;
+  right: 5%;
+  opacity: 0.12;
+}
+
+.aml-icon-five {
+  width: 95px;
+  height: 95px;
+  bottom: 12%;
+  right: 5%;
+  opacity: 0.16;
+}
+
+.aml-building-art {
+  position: absolute;
+  width: 48%;
+  left: 5%;
+  bottom: 10%;
+  color: #d8b477;
+  opacity: 0.23;
+}
+
+.aml-gold-wave {
+  position: absolute;
+  width: 100%;
+  height: 38%;
+  bottom: -1px;
+  left: 0;
+}
+
+/* ==========================================
+   MAIN LAYOUT
+========================================== */
+
+.aml-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  margin: 0 auto;
+  padding: 48px 65px;
+  gap: 65px;
+}
+
+/* ==========================================
+   BRANDING PANEL
+========================================== */
+
+.aml-brand-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 650px;
+  padding: 20px 0;
+  color: #ffffff;
+}
+
+.aml-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.aml-logo {
+  width: 74px;
+  height: 74px;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 3px 12px rgba(218, 177, 100, 0.18));
+}
+
+.aml-brand-name {
+  font-size: 39px;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.aml-brand-name span {
+  color: #e1bc75;
+}
+
+.aml-brand-subtitle {
+  margin-top: 9px;
+  font-size: 12px;
+  letter-spacing: 0.065em;
+  color: #d3dbe1;
+}
+
+.aml-brand-content {
+  margin-top: 65px;
+  max-width: 510px;
+}
+
+.aml-gold-line {
+  width: 55px;
+  height: 3px;
+  margin-bottom: 25px;
+  background: linear-gradient(90deg, #b78335, #f8d99a);
+  border-radius: 5px;
+}
+
+.aml-brand-content h1 {
+  margin: 0;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(35px, 3.7vw, 58px);
+  line-height: 1.18;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: #fffaf1;
+}
+
+.aml-brand-content h1 span {
+  color: #dfbb79;
+}
+
+.aml-brand-content > p {
+  max-width: 430px;
+  margin: 22px 0 0;
+  color: #c5d0d8;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.aml-brand-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.aml-brand-features > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #e2d5bd;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.aml-brand-features svg {
+  color: #d9b16a;
+}
+
+.aml-brand-footer {
+  margin-top: 80px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #d3dbe1;
+}
+
+/* ==========================================
+   LOGIN PANEL
+========================================== */
+
+.aml-login-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.aml-login-card {
+  position: relative;
+  width: 100%;
+  max-width: 465px;
+  padding: 36px;
+
+  background: linear-gradient(145deg, #fffaf4 0%, #f8f1e7 100%);
+
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 25px;
+
+  box-shadow:
+    0 30px 65px rgba(0, 0, 0, 0.22),
+    0 4px 15px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 #ffffff;
+
+  animation: aml-card-enter 0.5s ease-out;
+}
+
+@keyframes aml-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================
+   SECURE PORTAL LABEL
+========================================== */
+
+.aml-security-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  color: #92632d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+
+  margin-bottom: 23px;
+}
+
+.aml-security-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 35px;
+  height: 35px;
+
+  background: #f1e2ce;
+  border: 1px solid #ead7b9;
+  border-radius: 9px;
+
+  color: #94652c;
+}
+
+/* ==========================================
+   CARD HEADER
+========================================== */
+
+.aml-card-header {
+  margin-bottom: 27px;
+}
+
+.aml-card-header h2 {
+  margin: 0;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(31px, 3vw, 39px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  color: #142a36;
+}
+
+.aml-card-header p {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #6b6b67;
+}
+
+/* ==========================================
+   LOGIN FORM
+========================================== */
+
+.aml-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.aml-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aml-field > label {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #28323a;
+}
+
+.aml-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: 100%;
+  height: 49px;
+  padding: 0 13px;
+
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid #ded6ca;
+  border-radius: 9px;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+
+.aml-input-wrapper > svg {
+  flex-shrink: 0;
+  color: #655d53;
+  stroke-width: 1.6;
+}
+
+.aml-input-wrapper:focus-within {
+  background: #fffdf9;
+  border-color: #b98b42;
+  box-shadow: 0 0 0 3px rgba(185, 139, 66, 0.12);
+}
+
+.aml-input-wrapper input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+
+  border: none;
+  outline: none;
+  background: transparent;
+
+  font-size: 13px;
+  color: #182c3a;
+}
+
+.aml-input-wrapper input::placeholder {
+  color: #8c8b86;
+  opacity: 1;
+  font-size: 12px;
+}
+
+.aml-input-wrapper input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.aml-password-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  width: 30px;
+  height: 35px;
+
+  border: 0;
+  background: transparent;
+  color: #71695e;
+  cursor: pointer;
+}
+
+.aml-password-toggle:hover {
+  color: #a37431;
+}
+
+/* ==========================================
+   FORGOT PASSWORD
+========================================== */
+
+.aml-form-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aml-protected {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #77736b;
+}
+
+.aml-protected svg {
+  color: #8d7956;
+}
+
+.aml-form-options a {
+  color: #916027;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.aml-form-options a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================
+   PREMIUM GOLD SIGN IN BUTTON
+========================================== */
+
+.aml-submit-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  width: 100%;
+  min-height: 51px;
+
+  border: 1px solid #ba8b3f;
+  border-radius: 10px;
+
+  background: linear-gradient(
+    110deg,
+    #b17c29 0%,
+    #956019 40%,
+    #70420f 80%,
+    #8e5c1e 100%
+  );
+
+  color: #fffaf0;
+  font-size: 15px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 7px 16px rgba(132, 83, 22, 0.22),
+    inset 0 1px 0 rgba(255, 231, 177, 0.45);
+
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    filter 0.2s;
+}
+
+.aml-submit-button::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+
+  top: -15px;
+  right: -22px;
+
+  width: 55px;
+  height: 90px;
+
+  background: linear-gradient(120deg, #fff0b9, #d7a64d 45%, #9b6927);
+
+  transform: skewX(-32deg);
+}
+
+.aml-submit-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 20px rgba(132, 83, 22, 0.3);
+}
+
+.aml-submit-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.aml-submit-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.aml-spinner {
+  animation: aml-spin 0.8s linear infinite;
+}
+
+@keyframes aml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================
+   REGISTER SECTION
+========================================== */
+
+.aml-register-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+
+  padding-top: 19px;
+  border-top: 1px solid #e5dcd0;
+
+  font-size: 12px;
+  color: #625f58;
+}
+
+.aml-register-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  color: #93632d;
+}
+
+.aml-register-row a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================
+   TECHNICIAN ACCOUNT NOTE
+========================================== */
+
+.aml-account-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  padding: 11px 12px;
+
+  background: rgba(183, 151, 103, 0.07);
+  border: 1px solid #e8dfd1;
+  border-radius: 8px;
+
+  color: #827565;
+}
+
+.aml-account-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.aml-account-note p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+/* ==========================================
+   ALERT MESSAGES
+========================================== */
+
+.aml-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+
+  padding: 12px;
+  margin-bottom: 18px;
+
+  border: 1px solid;
+  border-radius: 9px;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.aml-alert svg {
+  flex-shrink: 0;
+}
+
+.aml-alert--error {
+  background: #fff0ee;
+  border-color: #f1c4bd;
+  color: #a22d26;
+}
+
+.aml-alert--warning {
+  background: #fff5df;
+  border-color: #e9d09b;
+  color: #956117;
+}
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.aml-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  margin-top: 21px;
+
+  color: #6f604a;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+
+/* ==========================================
+   KEYBOARD ACCESSIBILITY
+========================================== */
+
+.aml-page button:focus-visible,
+.aml-page a:focus-visible {
+  outline: 2px solid #b58a43;
+  outline-offset: 4px;
+}
+
+/* ==========================================
+   SMALL LAPTOP
+========================================== */
+
+@media (max-width: 1200px) {
+  .aml-layout {
+    padding: 35px 45px;
+    gap: 35px;
+  }
+
+  .aml-brand-panel {
+    min-height: 600px;
+  }
+
+  .aml-login-card {
+    padding: 30px;
+  }
+
+  .aml-brand-content {
+    margin-top: 45px;
+  }
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 900px) {
+  .aml-layout {
+    grid-template-columns: 1fr;
+    align-content: center;
+    justify-items: center;
+
+    gap: 27px;
+    padding: 40px 24px;
+  }
+
+  .aml-brand-panel {
+    min-height: auto;
+    width: 100%;
+    padding: 0;
+    align-items: center;
+  }
+
+  .aml-brand {
+    align-items: center;
+    text-align: center;
+  }
+
+  .aml-logo {
+    width: 66px;
+    height: 66px;
+    margin-bottom: 8px;
+  }
+
+  .aml-brand-name {
+    font-size: 34px;
+  }
+
+  .aml-brand-subtitle {
+    font-size: 11px;
+  }
+
+  .aml-brand-content,
+  .aml-brand-footer {
+    display: none;
+  }
+
+  .aml-login-card {
+    max-width: 450px;
+  }
+
+  .aml-watermark {
+    top: 22%;
+    left: -5%;
+    font-size: 20vw;
+  }
+
+  .aml-gold-wave {
+    height: 48%;
+    width: 150%;
+    left: -25%;
+  }
+
+  .aml-building-art {
+    width: 75%;
+    left: -10%;
+    bottom: 20%;
+  }
+
+  .aml-icon-one {
+    left: 5%;
+    top: 32%;
+  }
+
+  .aml-icon-two {
+    left: auto;
+    right: 6%;
+    top: 28%;
+  }
+}
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 600px) {
+  .aml-layout {
+    align-content: start;
+    padding: max(30px, env(safe-area-inset-top)) 20px 25px;
+
+    gap: 24px;
+  }
+
+  .aml-brand-panel {
+    padding-top: 5px;
+  }
+
+  .aml-logo {
+    width: 59px;
+    height: 59px;
+    margin-bottom: 7px;
+  }
+
+  .aml-brand-name {
+    font-size: 31px;
+    letter-spacing: 0.035em;
+  }
+
+  .aml-brand-subtitle {
+    position: relative;
+    font-size: 9px;
+    letter-spacing: 0.025em;
+    margin-top: 8px;
+    padding: 0 16px;
+  }
+
+  .aml-brand-subtitle::before,
+  .aml-brand-subtitle::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 1px;
+    background: #d9b26d;
+  }
+
+  .aml-brand-subtitle::before {
+    left: 0;
+  }
+
+  .aml-brand-subtitle::after {
+    right: 0;
+  }
+
+  .aml-login-card {
+    max-width: 410px;
+    padding: 25px 23px;
+    border-radius: 22px;
+  }
+
+  .aml-security-label {
+    margin-bottom: 18px;
+    font-size: 9px;
+  }
+
+  .aml-security-icon {
+    width: 31px;
+    height: 31px;
+  }
+
+  .aml-card-header {
+    margin-bottom: 23px;
+  }
+
+  .aml-card-header h2 {
+    font-size: 32px;
+  }
+
+  .aml-card-header p {
+    font-size: 11.5px;
+  }
+
+  .aml-form {
+    gap: 17px;
+  }
+
+  .aml-input-wrapper {
+    height: 47px;
+  }
+
+  .aml-input-wrapper input {
+    font-size: 16px;
+  }
+
+  .aml-input-wrapper input::placeholder {
+    font-size: 11.5px;
+  }
+
+  .aml-submit-button {
+    min-height: 49px;
+  }
+
+  .aml-register-row {
+    padding-top: 16px;
+    font-size: 11px;
+  }
+
+  .aml-account-note {
+    padding: 9px 10px;
+  }
+
+  .aml-account-note p {
+    font-size: 10px;
+  }
+
+  .aml-watermark {
+    top: 19%;
+    left: -12%;
+    font-size: 27vw;
+  }
+
+  .aml-gold-wave {
+    width: 190%;
+    left: -45%;
+    height: 60%;
+  }
+
+  .aml-building-art {
+    width: 100%;
+    left: -25%;
+    bottom: 24%;
+  }
+
+  .aml-art-icon {
+    opacity: 0.2;
+  }
+
+  .aml-orbit-one {
+    left: -300px;
+    top: 10%;
+  }
+
+  .aml-orbit-two {
+    left: -400px;
+    top: 20%;
+  }
+
+  .aml-login-footer {
+    margin-top: 17px;
+    font-size: 9px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 360px) {
+  .aml-layout {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .aml-login-card {
+    padding: 23px 17px;
+  }
+
+  .aml-card-header h2 {
+    font-size: 29px;
+  }
+
+  .aml-form-options a,
+  .aml-protected {
+    font-size: 10px;
+  }
+
+  .aml-brand-subtitle {
+    font-size: 8px;
+  }
+}
+
+/* ==========================================
+   PREMIUM LOGIN ALIGNMENT FIX
+========================================== */
+
+.aml-page {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.aml-layout {
+  margin: 0 auto;
+}
+
+.aml-watermark {
+  opacity: 0.55;
+  letter-spacing: -0.045em;
+}
+
+.aml-brand-name {
+  letter-spacing: 0.025em;
+  font-weight: 750;
+}
+
+/* ==========================================
+   DESKTOP AND LAPTOP
+========================================== */
+
+@media (min-width: 901px) {
+  .aml-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .aml-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    align-items: center;
+    justify-items: center;
+
+    width: 100%;
+    max-width: 1350px;
+
+    min-height: 100dvh;
+    height: auto;
+
+    padding: 32px 55px;
+    gap: 55px;
+  }
+
+  /* LEFT BRANDING */
+
+  .aml-brand-panel {
+    width: 100%;
+    max-width: 520px;
+
+    min-height: 0;
+    height: auto;
+
+    padding: 0;
+    margin: 0;
+
+    justify-content: center;
+  }
+
+  .aml-brand {
+    position: relative;
+    display: grid;
+
+    grid-template-columns: 65px 1fr;
+    column-gap: 17px;
+
+    align-items: center;
+  }
+
+  .aml-logo {
+    grid-row: 1 / 3;
+
+    width: 65px;
+    height: 65px;
+
+    margin: 0;
+  }
+
+  .aml-brand-name {
+    font-size: 34px;
+    line-height: 1.1;
+    align-self: end;
+  }
+
+  .aml-brand-subtitle {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    margin-top: 6px;
+    align-self: start;
+  }
+
+  .aml-brand-content {
+    margin-top: 40px;
+  }
+
+  .aml-gold-line {
+    margin-bottom: 22px;
+    width: 48px;
+  }
+
+  .aml-brand-content h1 {
+    font-size: clamp(34px, 3vw, 46px);
+    line-height: 1.2;
+  }
+
+  .aml-brand-content > p {
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 18px;
+  }
+
+  .aml-brand-features {
+    margin-top: 25px;
+    gap: 15px;
+  }
+
+  .aml-brand-footer {
+    margin-top: 40px;
+    color: #a9b7c2;
+  }
+
+  /* RIGHT LOGIN CARD */
+
+  .aml-login-panel {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    margin: 0;
+    padding: 0;
+  }
+
+  .aml-login-card {
+    width: 100%;
+    max-width: 440px;
+
+    padding: 30px 32px;
+    margin: 0 auto;
+
+    border-radius: 23px;
+  }
+
+  .aml-security-label {
+    margin-bottom: 18px;
+  }
+
+  .aml-card-header {
+    margin-bottom: 23px;
+  }
+
+  .aml-card-header h2 {
+    font-size: 36px;
+  }
+
+  .aml-form {
+    gap: 16px;
+  }
+
+  .aml-input-wrapper {
+    height: 47px;
+  }
+
+  .aml-register-row {
+    padding-top: 16px;
+  }
+
+  .aml-account-note {
+    padding: 10px;
+  }
+
+  .aml-login-footer {
+    margin-top: 16px;
+  }
+
+  /* BACKGROUND REFINEMENT */
+
+  .aml-watermark {
+    top: 39%;
+    left: -1%;
+
+    font-size: clamp(90px, 12vw, 180px);
+    opacity: 0.45;
+  }
+
+  .aml-building-art {
+    opacity: 0.14;
+  }
+
+  .aml-art-icon {
+    opacity: 0.17;
+  }
+
+  .aml-orbit {
+    border-color: rgba(221, 181, 109, 0.12);
+  }
+
+  .aml-gold-wave {
+    height: 32%;
+  }
+}
+
+/* ==========================================
+   COMPACT LAPTOP SCREENS
+========================================== */
+
+@media (min-width: 901px) and (max-height: 800px) {
+  .aml-layout {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .aml-login-card {
+    padding: 24px 28px;
+  }
+
+  .aml-security-label {
+    margin-bottom: 14px;
+  }
+
+  .aml-card-header {
+    margin-bottom: 18px;
+  }
+
+  .aml-form {
+    gap: 13px;
+  }
+
+  .aml-brand-content {
+    margin-top: 30px;
+  }
+
+  .aml-brand-footer {
+    margin-top: 28px;
+  }
+}
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .aml-login-card {
+    animation: none;
+  }
+
+  .aml-page *,
+  .aml-page *::before,
+  .aml-page *::after {
+    transition: none;
+  }
+}
+/* ==========================================
+   GOLDEN AMI MAINT. BACKGROUND WATERMARK
+========================================== */
+
+.aml-watermark {
+  background: linear-gradient(
+    180deg,
+    #fff0b3 0%,
+    #e8c16c 30%,
+    #c99a42 65%,
+    #94601e 100%
+  );
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+
+  opacity: 0.38;
+
+  font-weight: 900;
+  letter-spacing: -0.045em;
+
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}

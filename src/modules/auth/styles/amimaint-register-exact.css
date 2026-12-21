@@ -1,0 +1,1474 @@
+/* ===================================================
+   AMIMAINT.
+   PREMIUM REGISTRATION PORTAL
+   RESPONSIVE DESKTOP / TABLET / MOBILE
+   =================================================== */
+
+.amm-register-page {
+  --amm-navy: #102535;
+  --amm-copper: #a45c2e;
+  --amm-cream: #faf4ed;
+  --amm-gold: #dfae75;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  background: #f7eee6;
+  color: #122735;
+
+  overflow-x: hidden;
+
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+}
+
+.amm-register-page *,
+.amm-register-page *::before,
+.amm-register-page *::after {
+  box-sizing: border-box;
+}
+
+.amm-register-page a {
+  text-decoration: none;
+}
+
+.amm-register-page button,
+.amm-register-page input,
+.amm-register-page select {
+  font-family: inherit;
+}
+
+.amm-register-page button:focus-visible,
+.amm-register-page a:focus-visible {
+  outline: 2px solid #bd8654;
+  outline-offset: 4px;
+}
+
+/* ===================================================
+   LEFT BACKGROUND
+   =================================================== */
+
+.amm-visual {
+  position: relative;
+  overflow: hidden;
+  background-color: #0e2636;
+}
+
+.amm-mobile-hero {
+  display: none;
+}
+
+/* ===================================================
+   RIGHT WORKSPACE
+   =================================================== */
+
+.amm-workspace {
+  position: relative;
+  min-width: 0;
+
+  background:
+    radial-gradient(
+      circle at 90% 8%,
+      rgba(225, 183, 138, 0.18),
+      transparent 35%
+    ),
+    linear-gradient(145deg, #faf5ee, #f3e9dd);
+}
+
+.amm-workspace::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 95% 8%,
+      transparent 18%,
+      rgba(176, 116, 62, 0.15) 18.1%,
+      transparent 18.3%
+    ),
+    radial-gradient(
+      circle at 103% 25%,
+      transparent 29%,
+      rgba(176, 116, 62, 0.1) 29.1%,
+      transparent 29.3%
+    );
+}
+
+.amm-back {
+  position: absolute;
+
+  z-index: 5;
+
+  top: 23px;
+  left: 28px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #725e52;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  transition: color 0.2s ease;
+}
+
+.amm-back:hover {
+  color: #a05a2f;
+}
+
+/* ===================================================
+   PREMIUM PHONE FRAME
+   =================================================== */
+
+.amm-phone {
+  position: relative;
+  z-index: 2;
+}
+
+.amm-phone-frame {
+  width: 100%;
+  height: 100%;
+
+  padding: 8px;
+
+  border: 2px solid #b38a5e;
+  border-radius: 56px;
+
+  background: #121314;
+
+  box-shadow:
+    0 25px 65px rgba(14, 24, 29, 0.25),
+    0 0 0 2px #29241f,
+    inset 0 0 0 1px #d1ac7e;
+}
+
+.amm-screen {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  border-radius: 47px;
+
+  background:
+    radial-gradient(
+      circle at 110% 5%,
+      rgba(236, 189, 140, 0.2),
+      transparent 30%
+    ),
+    linear-gradient(155deg, #fcf8f2, #f9eee4 85%);
+}
+
+/* ===================================================
+   LIVE PHONE CLOCK
+   =================================================== */
+
+.amm-status {
+  position: relative;
+
+  flex: 0 0 43px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 24px;
+
+  color: #102535;
+}
+
+.amm-live-clock {
+  font-size: 13px;
+  font-weight: 850;
+
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: 0.02em;
+}
+
+.amm-status-signals {
+  font-size: 10px;
+  font-weight: 850;
+
+  letter-spacing: 0.12em;
+
+  color: #806044;
+}
+
+.amm-dynamic-island {
+  position: absolute;
+
+  left: 50%;
+  top: 9px;
+
+  transform: translateX(-50%);
+
+  width: 100px;
+  height: 25px;
+
+  background: #101216;
+
+  border-radius: 999px;
+}
+
+/* ===================================================
+   PHONE SCROLL AREA
+   =================================================== */
+
+.amm-screen-scroll {
+  flex: 1 1 auto;
+
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  overscroll-behavior-y: contain;
+
+  scroll-behavior: smooth;
+
+  padding: 5px 12px 16px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #c5a17d transparent;
+}
+
+.amm-screen-scroll:focus-visible {
+  outline: 2px solid #b98a5b;
+  outline-offset: -2px;
+}
+
+.amm-screen-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.amm-screen-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.amm-screen-scroll::-webkit-scrollbar-thumb {
+  background: #c5a17d;
+  border-radius: 20px;
+}
+
+/* ===================================================
+   COMPACT PHONE BRAND
+   =================================================== */
+
+.amm-screen-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  padding: 2px 0 12px;
+}
+
+.amm-screen-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 37px;
+  height: 37px;
+
+  flex-shrink: 0;
+
+  color: #b67c4c;
+}
+
+.amm-screen-brand-copy {
+  display: flex;
+  flex-direction: column;
+
+  gap: 3px;
+}
+
+.amm-screen-brand strong {
+  color: #122735;
+
+  font-size: 20px;
+  font-weight: 900;
+
+  letter-spacing: 0.065em;
+  line-height: 1;
+}
+
+.amm-screen-brand strong span {
+  color: #b87341;
+}
+
+.amm-screen-brand small {
+  color: #856e5c;
+
+  font-size: 9px;
+  font-weight: 500;
+
+  letter-spacing: 0.035em;
+}
+
+/* ===================================================
+   FORM CARD
+   =================================================== */
+
+.amm-form-card {
+  position: relative;
+
+  overflow: hidden;
+
+  padding: 20px 19px 22px;
+
+  background: rgba(255, 251, 246, 0.98);
+
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 25px;
+
+  box-shadow:
+    0 10px 28px rgba(96, 67, 46, 0.1),
+    0 1px 2px rgba(96, 67, 46, 0.08);
+
+  scroll-margin-top: 12px;
+}
+
+.amm-form-card::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  right: 0;
+
+  width: 42px;
+  height: 42px;
+
+  background: linear-gradient(130deg, #a96130, #edb677);
+
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+
+  pointer-events: none;
+}
+
+/* ===================================================
+   REGISTRATION HEADING
+   =================================================== */
+
+.amm-kicker {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 8px 10px;
+
+  background: #f5e3d1;
+  color: #a45c30;
+
+  border-radius: 10px;
+
+  font-size: 9px;
+  font-weight: 850;
+
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+
+.amm-kicker svg {
+  flex-shrink: 0;
+}
+
+.amm-form-card h2 {
+  margin: 15px 0 9px;
+
+  color: #122a3a;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(27px, 2.1vw, 35px);
+  font-weight: 500;
+
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.amm-form-card h2 strong {
+  font-weight: 600;
+}
+
+.amm-form-card h2 em {
+  color: #9c542c;
+  font-style: normal;
+}
+
+.amm-intro {
+  margin: 0;
+
+  color: #56616a;
+
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* ===================================================
+   FORM
+   =================================================== */
+
+.amm-form {
+  display: grid;
+
+  margin-top: 17px;
+}
+
+.amm-grid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  column-gap: 11px;
+  row-gap: 11px;
+}
+
+.amm-field {
+  min-width: 0;
+}
+
+.amm-field--wide {
+  grid-column: 1 / -1;
+}
+
+.amm-field label {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: #1b2830;
+
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.amm-input-wrap {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+}
+
+.amm-input-wrap > svg {
+  position: absolute;
+
+  left: 10px;
+
+  z-index: 1;
+
+  color: #65717a;
+
+  pointer-events: none;
+}
+
+.amm-input-wrap input,
+.amm-input-wrap select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+
+  padding: 0 10px 0 34px;
+
+  color: #172a36;
+  background: #fcf9f5;
+
+  border: 1px solid #d6c8ba;
+  border-radius: 9px;
+
+  font-size: 12px;
+
+  outline: none;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.amm-input-wrap input::placeholder {
+  color: #7d8388;
+  opacity: 1;
+}
+
+.amm-input-wrap input:focus,
+.amm-input-wrap select:focus {
+  border-color: #b77749;
+
+  box-shadow: 0 0 0 3px rgba(190, 130, 76, 0.14);
+}
+
+.amm-input-wrap input:disabled,
+.amm-input-wrap select:disabled {
+  background: #eee8e2;
+
+  cursor: not-allowed;
+}
+
+.amm-input-wrap input.amm-input-toggle {
+  padding-right: 34px;
+}
+
+/* ===================================================
+   PASSWORD VISIBILITY
+   =================================================== */
+
+.amm-eye {
+  position: absolute;
+
+  right: 2px;
+  z-index: 2;
+
+  display: grid;
+  place-items: center;
+
+  min-width: 32px;
+  min-height: 34px;
+
+  padding: 6px;
+
+  border: 0;
+  background: transparent;
+
+  color: #59656e;
+
+  cursor: pointer;
+}
+
+.amm-eye:hover {
+  color: #a26136;
+}
+
+.amm-password-note {
+  margin: 6px 0 0;
+
+  color: #7a7066;
+
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* ===================================================
+   HOSTELLER CHECKBOX
+   =================================================== */
+
+.amm-hostel-checkbox {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 10px;
+
+  margin: 13px 0;
+
+  padding: 11px;
+
+  background: #f8f3ed;
+
+  border: 1px solid #e8ded3;
+  border-radius: 10px;
+
+  cursor: pointer;
+}
+
+.amm-hostel-checkbox > input {
+  width: 19px;
+  height: 19px;
+
+  flex: 0 0 19px;
+
+  margin: 0;
+
+  accent-color: #9a6038;
+
+  cursor: pointer;
+}
+
+.amm-hostel-checkbox span {
+  display: grid;
+
+  gap: 3px;
+}
+
+.amm-hostel-checkbox strong {
+  color: #142536;
+
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.amm-hostel-checkbox small {
+  color: #65717a;
+
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+/* ===================================================
+   HOSTEL DETAILS
+   =================================================== */
+
+.amm-hostel-panel {
+  margin-bottom: 14px;
+  padding: 13px;
+
+  background: #fff5e9;
+
+  border: 1px solid #e4cbb5;
+  border-radius: 12px;
+}
+
+.amm-hostel-title {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-bottom: 13px;
+
+  color: #90512b;
+
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.amm-hostel-error {
+  margin: 10px 0 0;
+
+  color: #a22929;
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ===================================================
+   CREATE ACCOUNT BUTTON
+   =================================================== */
+
+.amm-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 11px;
+
+  width: 100%;
+  min-height: 46px;
+
+  padding: 11px;
+
+  border: 0;
+  border-radius: 9px;
+
+  color: #fff;
+
+  font-size: 13px;
+  font-weight: 750;
+
+  background: linear-gradient(
+    110deg,
+    #87512d 0%,
+    #694023 83%,
+    #df9b54 83%,
+    #e4ab67 100%
+  );
+
+  box-shadow: 0 7px 14px rgba(105, 58, 24, 0.17);
+
+  cursor: pointer;
+
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease;
+}
+
+.amm-submit:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.amm-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.amm-submit:disabled {
+  opacity: 0.65;
+
+  cursor: not-allowed;
+}
+
+/* ===================================================
+   LOADING SPINNER
+   =================================================== */
+
+.amm-spinner {
+  width: 17px;
+  height: 17px;
+
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+
+  border-radius: 50%;
+
+  animation: amm-spin 0.8s linear infinite;
+}
+
+@keyframes amm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===================================================
+   LOGIN LINK
+   =================================================== */
+
+.amm-login-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 6px;
+
+  margin-top: 16px;
+  padding-top: 13px;
+
+  border-top: 1px solid #e8ded5;
+
+  color: #726a62;
+
+  font-size: 11px;
+}
+
+.amm-login-link a {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 4px;
+
+  color: #a75c2d;
+
+  font-weight: 800;
+}
+
+.amm-login-link a:hover {
+  color: #704022;
+}
+
+/* ===================================================
+   SECURITY NOTE
+   =================================================== */
+
+.amm-security-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+
+  margin: 12px 0 0;
+
+  color: #81786e;
+
+  text-align: center;
+
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.amm-security-note svg {
+  flex-shrink: 0;
+}
+
+/* ===================================================
+   ALERT MESSAGES
+   =================================================== */
+
+.amm-alert {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 9px;
+
+  margin-bottom: 13px;
+  padding: 11px;
+
+  border: 1px solid #efc2ab;
+  border-radius: 10px;
+
+  color: #953e29;
+  background: #fff0eb;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.amm-alert svg {
+  flex-shrink: 0;
+}
+
+.amm-alert--success {
+  color: #186f45;
+  background: #edf9f3;
+
+  border-color: #b3dbc5;
+}
+
+/* ===================================================
+   SCROLL TO COMPLETE
+   =================================================== */
+
+.amm-scroll-cue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 29px;
+
+  gap: 6px;
+
+  width: 100%;
+
+  padding: 4px 12px;
+
+  color: #87552f;
+
+  border: 0;
+  border-top: 1px solid #eadbcb;
+
+  background: #f8eee3;
+
+  font-size: 10px;
+  font-weight: 750;
+
+  cursor: pointer;
+}
+
+.amm-scroll-cue:hover {
+  background: #f2e2d1;
+}
+
+.amm-scroll-cue svg {
+  animation: amm-scroll-bounce 1.8s infinite;
+}
+
+@keyframes amm-scroll-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+/* ===================================================
+   PHONE HOME INDICATOR
+   =================================================== */
+
+.amm-home-indicator {
+  position: relative;
+
+  flex: 0 0 18px;
+
+  width: 100%;
+
+  background: #f9eee4;
+}
+
+.amm-home-indicator::after {
+  content: "";
+
+  position: absolute;
+
+  bottom: 7px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  width: 105px;
+  height: 5px;
+
+  background: #161515;
+
+  border-radius: 999px;
+}
+
+/* ===================================================
+   PAGE FOOTER
+   =================================================== */
+
+.amm-page-note {
+  position: relative;
+  z-index: 2;
+
+  max-width: 480px;
+
+  padding: 0 10px;
+
+  color: #806b5f;
+
+  text-align: center;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* ===================================================
+   DESKTOP AND LAPTOP
+   =================================================== */
+
+@media (min-width: 1024px) {
+  .amm-register-page {
+    display: grid;
+
+    grid-template-columns:
+      minmax(0, 56%)
+      minmax(0, 44%);
+
+    min-height: 100dvh;
+  }
+
+  .amm-visual {
+    min-height: 100dvh;
+
+    background-image: url("/images/amimaint-register-art.webp");
+
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .amm-workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 100dvh;
+
+    padding: 42px 20px 15px;
+  }
+
+  .amm-phone {
+    width: min(100%, 460px);
+
+    height: min(calc(100dvh - 85px), 940px);
+
+    min-height: 480px;
+
+    margin: auto;
+  }
+
+  .amm-page-note {
+    margin: 10px auto 0;
+  }
+}
+
+/* ===================================================
+   LARGE DESKTOP
+   =================================================== */
+
+@media (min-width: 1600px) {
+  .amm-phone {
+    width: min(100%, 490px);
+  }
+
+  .amm-form-card {
+    padding: 24px;
+  }
+
+  .amm-form-card h2 {
+    font-size: 37px;
+  }
+
+  .amm-grid {
+    row-gap: 13px;
+  }
+
+  .amm-input-wrap input,
+  .amm-input-wrap select {
+    height: 44px;
+  }
+}
+
+/* ===================================================
+   SMALL LAPTOP HEIGHT
+   =================================================== */
+
+@media (min-width: 1024px) and (max-height: 780px) {
+  .amm-screen-brand {
+    padding-bottom: 7px;
+  }
+
+  .amm-screen-brand strong {
+    font-size: 18px;
+  }
+
+  .amm-form-card {
+    padding: 17px;
+  }
+
+  .amm-form-card h2 {
+    font-size: 29px;
+
+    margin-top: 11px;
+  }
+
+  .amm-grid {
+    row-gap: 9px;
+  }
+
+  .amm-input-wrap input,
+  .amm-input-wrap select {
+    height: 37px;
+  }
+
+  .amm-form {
+    margin-top: 13px;
+  }
+}
+
+/* ===================================================
+   TABLET AND MOBILE SHARED
+   =================================================== */
+
+@media (max-width: 1023px) {
+  .amm-visual {
+    min-height: 250px;
+
+    background:
+      radial-gradient(
+        circle at 90% 0%,
+        rgba(207, 155, 96, 0.2),
+        transparent 42%
+      ),
+      linear-gradient(135deg, #0b202d, #17394b);
+  }
+
+  .amm-visual::before {
+    content: "";
+
+    position: absolute;
+
+    width: 140%;
+    height: 140px;
+
+    left: -20%;
+    bottom: -85px;
+
+    border-radius: 50%;
+
+    border-top: 2px solid #d7a26a;
+
+    background: linear-gradient(180deg, rgba(213, 160, 100, 0.16), transparent);
+
+    transform: rotate(-8deg);
+
+    pointer-events: none;
+  }
+
+  .amm-visual::after {
+    content: "AMIMAINT.";
+
+    position: absolute;
+
+    right: 0;
+    bottom: 0;
+
+    color: rgba(221, 174, 117, 0.16);
+
+    font-size: clamp(45px, 13vw, 110px);
+    font-weight: 950;
+
+    letter-spacing: -0.075em;
+    line-height: 1;
+
+    pointer-events: none;
+  }
+
+  .amm-mobile-hero {
+    position: relative;
+    z-index: 2;
+
+    display: block;
+
+    width: min(100%, 700px);
+
+    margin: auto;
+
+    padding: 26px 26px 65px;
+  }
+
+  .amm-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+
+    gap: 10px;
+
+    color: #fff;
+  }
+
+  .amm-mobile-brand > svg {
+    color: #e2b27a;
+
+    flex-shrink: 0;
+  }
+
+  .amm-mobile-brand > div {
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+  }
+
+  .amm-mobile-brand strong {
+    color: #fff;
+
+    font-size: 24px;
+    font-weight: 900;
+
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .amm-mobile-brand strong span {
+    color: #e2b27a;
+  }
+
+  .amm-mobile-brand small {
+    color: #c8d3db;
+
+    font-size: 9px;
+
+    letter-spacing: 0.06em;
+  }
+
+  .amm-mobile-kicker {
+    display: block;
+
+    margin-top: 23px;
+
+    color: #e5ae6c;
+
+    font-size: 9px;
+    font-weight: 850;
+
+    letter-spacing: 0.14em;
+  }
+
+  .amm-mobile-hero h1 {
+    max-width: 600px;
+
+    margin: 9px 0 0;
+
+    color: #fff;
+
+    font-family: Georgia, serif;
+
+    font-size: 36px;
+    font-weight: 500;
+
+    line-height: 1.13;
+  }
+
+  .amm-mobile-hero em {
+    color: #e5ae6c;
+
+    font-style: normal;
+  }
+
+  .amm-workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 0 20px 32px;
+  }
+
+  .amm-back {
+    display: none;
+  }
+
+  .amm-phone {
+    width: min(100%, 650px);
+
+    height: auto;
+
+    margin-top: -34px;
+  }
+
+  .amm-phone-frame {
+    height: auto;
+
+    padding: 0;
+
+    border: 0;
+    border-radius: 25px;
+
+    background: transparent;
+
+    box-shadow: none;
+  }
+
+  .amm-screen {
+    height: auto;
+
+    overflow: visible;
+
+    border-radius: 25px;
+
+    background: transparent;
+  }
+
+  .amm-status,
+  .amm-screen-brand,
+  .amm-home-indicator,
+  .amm-scroll-cue {
+    display: none;
+  }
+
+  .amm-screen-scroll {
+    flex: none;
+
+    overflow: visible;
+
+    padding: 0;
+
+    scroll-behavior: auto;
+    overscroll-behavior: auto;
+  }
+
+  .amm-form-card {
+    padding: 30px;
+
+    border-radius: 25px;
+  }
+
+  .amm-form-card h2 {
+    font-size: 39px;
+  }
+
+  .amm-intro {
+    font-size: 13px;
+  }
+
+  .amm-form {
+    margin-top: 23px;
+  }
+
+  .amm-field label {
+    font-size: 13px;
+
+    margin-bottom: 7px;
+  }
+
+  .amm-input-wrap input,
+  .amm-input-wrap select {
+    height: 49px;
+
+    font-size: 16px;
+  }
+
+  .amm-grid {
+    row-gap: 17px;
+  }
+
+  .amm-submit {
+    min-height: 51px;
+
+    font-size: 15px;
+  }
+
+  .amm-login-link {
+    font-size: 13px;
+  }
+
+  .amm-security-note {
+    font-size: 10px;
+  }
+
+  .amm-page-note {
+    margin: 18px auto 0;
+  }
+}
+
+/* ===================================================
+   MOBILE PHONES
+   =================================================== */
+
+@media (max-width: 699px) {
+  .amm-visual {
+    min-height: 245px;
+  }
+
+  .amm-mobile-hero {
+    padding: 24px 20px 65px;
+  }
+
+  .amm-mobile-brand strong {
+    font-size: 23px;
+  }
+
+  .amm-mobile-hero h1 {
+    font-size: clamp(25px, 6.8vw, 35px);
+
+    line-height: 1.15;
+  }
+
+  .amm-workspace {
+    padding: 0 12px 28px;
+  }
+
+  .amm-phone {
+    width: 100%;
+
+    max-width: 510px;
+  }
+
+  .amm-form-card {
+    padding: 24px 19px;
+
+    border-radius: 23px;
+  }
+
+  .amm-form-card h2 {
+    font-size: clamp(29px, 8vw, 37px);
+  }
+
+  .amm-kicker {
+    font-size: 8px;
+
+    letter-spacing: 0.09em;
+  }
+
+  .amm-grid {
+    grid-template-columns: minmax(0, 1fr);
+
+    row-gap: 15px;
+  }
+
+  .amm-field--wide {
+    grid-column: auto;
+  }
+
+  .amm-input-wrap input,
+  .amm-input-wrap select {
+    height: 49px;
+
+    font-size: 16px;
+
+    padding-left: 38px;
+  }
+
+  .amm-input-wrap > svg {
+    left: 12px;
+  }
+
+  .amm-input-wrap input.amm-input-toggle {
+    padding-right: 46px;
+  }
+
+  .amm-eye {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .amm-hostel-checkbox {
+    margin: 17px 0;
+
+    padding: 13px;
+  }
+
+  .amm-hostel-checkbox > input {
+    width: 22px;
+    height: 22px;
+
+    flex-basis: 22px;
+  }
+
+  .amm-hostel-checkbox strong {
+    font-size: 13px;
+  }
+
+  .amm-hostel-checkbox small {
+    font-size: 11px;
+  }
+
+  .amm-hostel-panel {
+    padding: 13px;
+  }
+
+  .amm-submit {
+    min-height: 52px;
+  }
+
+  .amm-page-note {
+    margin: 16px auto 0;
+  }
+}
+
+/* ===================================================
+   SMALL MOBILE
+   =================================================== */
+
+@media (max-width: 370px) {
+  .amm-mobile-hero {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .amm-form-card {
+    padding: 22px 14px;
+  }
+
+  .amm-form-card h2 {
+    font-size: 28px;
+  }
+
+  .amm-kicker {
+    font-size: 7.5px;
+  }
+
+  .amm-mobile-brand strong {
+    font-size: 21px;
+  }
+}
+
+/* ===================================================
+   ACCESSIBILITY
+   =================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .amm-register-page *,
+  .amm-register-page *::before,
+  .amm-register-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

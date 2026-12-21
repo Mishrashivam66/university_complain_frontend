@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { Link, useNavigate } from "react-router-dom";
 
 import {
@@ -11,48 +10,178 @@ import {
   ShieldCheck,
   AlertCircle,
   Info,
+  Building2,
+  Wrench,
+  ClipboardCheck,
+  HardHat,
+  Settings,
+  LoaderCircle,
 } from "lucide-react";
 
 import api from "../../../services/api";
-
-import AuthFrame from "../components/AuthFrame";
-
-import "../styles/amimaintain.css";
+import "../styles/login.css";
 
 // ==========================================
-// AMIMAINTAIN ROLE BASED ROUTING
+// ROLE BASED ROUTING
 // ==========================================
 
 const ROLE_ROUTES = {
   ADMIN: "/admin/dashboard",
-
   SUPER_ADMIN: "/admin/dashboard",
-
   BLOCK_ADMIN: "/block-admin/dashboard",
-
   HOSTEL_DIRECTOR: "/hostel-director/dashboard",
-
   WARDEN: "/warden/dashboard",
-
   MAINTENANCE_MANAGER: "/maintenance/dashboard",
-
   STORE_MANAGER: "/store/dashboard",
-
   ASSISTANT_STORE_MANAGER: "/store/dashboard",
-
   MESS_MANAGER: "/mess/dashboard",
-
   STUDENT: "/dashboard",
-
-  // New TECHNICIAN accounts reuse
-  // the existing Worker Dashboard.
   TECHNICIAN: "/worker/dashboard",
-
-  // Legacy alias retained for compatibility.
-  // Backend currently blocks legacy WORKER login
-  // until the account is securely migrated.
   WORKER: "/worker/dashboard",
 };
+
+// ==========================================
+// BRAND LOGO
+// ==========================================
+
+function BrandLogo() {
+  return (
+    <div className="aml-brand">
+      <svg
+        className="aml-logo"
+        viewBox="0 0 80 80"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient
+            id="amlLogoGold"
+            x1="0"
+            y1="0"
+            x2="80"
+            y2="80"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="#fff1c7" />
+            <stop offset=".45" stopColor="#d9af63" />
+            <stop offset="1" stopColor="#98601c" />
+          </linearGradient>
+        </defs>
+
+        <path
+          d="M10 67V35L40 12L70 35V67"
+          stroke="url(#amlLogoGold)"
+          strokeWidth="6"
+          strokeLinejoin="round"
+        />
+
+        <path
+          d="M24 67V43L40 30V67M53 67V42L40 30"
+          stroke="url(#amlLogoGold)"
+          strokeWidth="6"
+          strokeLinejoin="round"
+        />
+
+        <path d="M10 48L24 37" stroke="#fff4da" strokeWidth="5" />
+      </svg>
+
+      <div className="aml-brand-name">
+        AMIMAINT<span>.</span>
+      </div>
+
+      <div className="aml-brand-subtitle">
+        Amity Maintenance Management System
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// BACKGROUND ARTWORK
+// ==========================================
+
+function BackgroundArtwork() {
+  return (
+    <div className="aml-artwork" aria-hidden="true">
+      <div className="aml-watermark">AMIMAINT.</div>
+
+      <div className="aml-orbit aml-orbit-one" />
+      <div className="aml-orbit aml-orbit-two" />
+      <div className="aml-orbit aml-orbit-three" />
+
+      <div className="aml-star aml-star-one" />
+      <div className="aml-star aml-star-two" />
+      <div className="aml-star aml-star-three" />
+
+      <ClipboardCheck className="aml-art-icon aml-icon-one" />
+
+      <Wrench className="aml-art-icon aml-icon-two" />
+
+      <HardHat className="aml-art-icon aml-icon-three" />
+
+      <Settings className="aml-art-icon aml-icon-four" />
+
+      <Building2 className="aml-art-icon aml-icon-five" />
+
+      <svg className="aml-building-art" viewBox="0 0 600 250" fill="none">
+        <g stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
+          <path d="M20 240H590" />
+          <path d="M65 240V115L180 55L290 115V240" />
+          <path d="M180 55V240" />
+          <path d="M290 240V90L405 25L525 90V240" />
+          <path d="M405 25V240" />
+          <path d="M525 240V150L570 125V240" />
+
+          {[0, 1, 2, 3].map((i) => (
+            <g key={i}>
+              <path d={`M85 ${135 + i * 24}L160 ${98 + i * 24}`} />
+              <path d={`M200 ${98 + i * 24}L270 ${135 + i * 24}`} />
+              <path d={`M310 ${110 + i * 30}L385 ${68 + i * 30}`} />
+              <path d={`M425 ${68 + i * 30}L505 ${110 + i * 30}`} />
+            </g>
+          ))}
+        </g>
+      </svg>
+
+      <svg
+        className="aml-gold-wave"
+        viewBox="0 0 1000 350"
+        preserveAspectRatio="none"
+      >
+        <defs>
+          <linearGradient id="amlWaveGold">
+            <stop stopColor="#815018" />
+            <stop offset=".3" stopColor="#d5a34b" />
+            <stop offset=".52" stopColor="#fff1bd" />
+            <stop offset=".72" stopColor="#b27a2a" />
+            <stop offset="1" stopColor="#e8c987" />
+          </linearGradient>
+
+          <linearGradient id="amlWaveIvory" x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#f9f0e1" />
+            <stop offset="1" stopColor="#e5d5bc" />
+          </linearGradient>
+        </defs>
+
+        <path
+          d="M0 280C340 310 660 5 1000 20V350H0Z"
+          fill="url(#amlWaveGold)"
+        />
+
+        <path
+          d="M0 300C340 330 660 30 1000 45V350H0Z"
+          fill="url(#amlWaveIvory)"
+        />
+
+        <path
+          d="M0 330C340 345 700 100 1000 95V350H0Z"
+          fill="#fffaf1"
+          opacity=".65"
+        />
+      </svg>
+    </div>
+  );
+}
 
 // ==========================================
 // LOGIN COMPONENT
@@ -62,13 +191,9 @@ export default function Login() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
-
   const [password, setPassword] = useState("");
-
   const [showPassword, setShowPassword] = useState(false);
-
   const [loading, setLoading] = useState(false);
-
   const [alert, setAlert] = useState(null);
 
   // ========================================
@@ -84,10 +209,6 @@ export default function Login() {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // ======================================
-    // BASIC VALIDATION
-    // ======================================
-
     if (!cleanEmail || !password) {
       setAlert({
         type: "error",
@@ -100,20 +221,14 @@ export default function Login() {
     setLoading(true);
 
     try {
-      // ====================================
-      // COMMON AUTHENTICATION API
-      // ====================================
-
       const response = await api.post("/auth/login", {
         email: cleanEmail,
         password,
       });
 
-      // Supports both flat and wrapped API responses.
       const auth = response.data?.data || response.data;
 
       const user = auth?.user;
-
       const token = auth?.token;
 
       if (!user || !token) {
@@ -122,17 +237,11 @@ export default function Login() {
         );
       }
 
-      // ====================================
-      // NORMALIZE ACCOUNT ROLE
-      // ====================================
-
       const role = String(user.role || "")
         .trim()
         .toUpperCase();
 
-      // ====================================
       // STUDENT HOSTEL APPROVAL
-      // ====================================
 
       if (
         role === "STUDENT" &&
@@ -147,9 +256,7 @@ export default function Login() {
         return;
       }
 
-      // ====================================
       // BLOCK ADMIN VALIDATION
-      // ====================================
 
       if (role === "BLOCK_ADMIN" && !user.assignedBlock) {
         throw new Error(
@@ -157,9 +264,7 @@ export default function Login() {
         );
       }
 
-      // ====================================
       // LEGACY WORKER MIGRATION
-      // ====================================
 
       if (role === "WORKER") {
         throw new Error(
@@ -167,9 +272,7 @@ export default function Login() {
         );
       }
 
-      // ====================================
-      // VERIFY DASHBOARD MAPPING
-      // ====================================
+      // DASHBOARD MAPPING
 
       const destination = ROLE_ROUTES[role];
 
@@ -177,9 +280,7 @@ export default function Login() {
         throw new Error("No dashboard is configured for your account role.");
       }
 
-      // ====================================
-      // STORE AUTHENTICATED SESSION
-      // ====================================
+      // STORE SESSION
 
       const storedUser = {
         ...user,
@@ -191,10 +292,6 @@ export default function Login() {
       localStorage.setItem("user", JSON.stringify(storedUser));
 
       localStorage.setItem("role", role);
-
-      // ====================================
-      // REDIRECT AFTER LOGIN
-      // ====================================
 
       navigate(destination, {
         replace: true,
@@ -219,151 +316,210 @@ export default function Login() {
   // ========================================
 
   return (
-    <AuthFrame type="login">
-      <div className="ami-form-card">
-        {/* SECURITY LABEL */}
+    <main className="aml-page">
+      <BackgroundArtwork />
 
-        <span className="ami-form-kicker">
-          <LockKeyhole size={14} />
-          SECURE PORTAL ACCESS
-        </span>
+      <div className="aml-layout">
+        {/* LEFT BRANDING SECTION */}
 
-        {/* HEADER */}
+        <section className="aml-brand-panel">
+          <BrandLogo />
 
-        <h2>
-          Welcome back<span>.</span>
-        </h2>
+          <div className="aml-brand-content">
+            <div className="aml-gold-line" />
 
-        <p className="ami-form-card__intro">
-          Sign in to continue to your AmiMaintain dashboard.
-        </p>
+            <h1>
+              Excellence in
+              <br />
+              Campus <span>Maintenance.</span>
+            </h1>
 
-        {/* ALERT */}
+            <p>
+              A unified digital platform for efficient maintenance operations,
+              complaint management and campus infrastructure.
+            </p>
 
-        {alert && (
-          <div
-            role="alert"
-            aria-live="polite"
-            className={`ami-alert ami-alert--${alert.type}`}
-          >
-            {alert.type === "warning" ? (
-              <Info size={19} />
-            ) : (
-              <AlertCircle size={19} />
+            <div className="aml-brand-features">
+              <div>
+                <ShieldCheck size={19} />
+                Secure Access
+              </div>
+
+              <div>
+                <ClipboardCheck size={19} />
+                Smart Management
+              </div>
+
+              <div>
+                <Wrench size={19} />
+                Efficient Operations
+              </div>
+            </div>
+          </div>
+
+          <div className="aml-brand-footer">
+            AMI MAINT. — Campus Maintenance Management
+          </div>
+        </section>
+
+        {/* RIGHT LOGIN SECTION */}
+
+        <section className="aml-login-panel">
+          <div className="aml-login-card">
+            {/* SECURITY LABEL */}
+
+            <div className="aml-security-label">
+              <span className="aml-security-icon">
+                <LockKeyhole size={18} />
+              </span>
+
+              <span>SECURE PORTAL</span>
+            </div>
+
+            {/* HEADING */}
+
+            <header className="aml-card-header">
+              <h2>Welcome Back.</h2>
+
+              <p>Sign in to access your AMI MAINT. workspace.</p>
+            </header>
+
+            {/* ALERT */}
+
+            {alert && (
+              <div
+                role="alert"
+                aria-live="polite"
+                className={`aml-alert aml-alert--${alert.type}`}
+              >
+                {alert.type === "warning" ? (
+                  <Info size={19} />
+                ) : (
+                  <AlertCircle size={19} />
+                )}
+
+                <span>{alert.text}</span>
+              </div>
             )}
 
-            <span>{alert.text}</span>
-          </div>
-        )}
+            {/* LOGIN FORM */}
 
-        {/* LOGIN FORM */}
+            <form onSubmit={handleLogin} className="aml-form">
+              {/* EMAIL */}
 
-        <form onSubmit={handleLogin} className="ami-form">
-          {/* EMAIL */}
+              <div className="aml-field">
+                <label htmlFor="aml-email">Registered Email</label>
 
-          <label className="ami-field">
-            <span>Registered Email</span>
+                <div className="aml-input-wrapper">
+                  <Mail size={19} />
 
-            <span className="ami-input">
-              <Mail size={19} />
+                  <input
+                    id="aml-email"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="Enter your registered email"
+                    autoComplete="email"
+                    required
+                    disabled={loading}
+                  />
+                </div>
+              </div>
 
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Enter your registered email"
-                autoComplete="email"
-                required
-                autoFocus
-                disabled={loading}
-              />
-            </span>
-          </label>
+              {/* PASSWORD */}
 
-          {/* PASSWORD */}
+              <div className="aml-field">
+                <label htmlFor="aml-password">Password</label>
 
-          <label className="ami-field">
-            <span>Password</span>
+                <div className="aml-input-wrapper">
+                  <LockKeyhole size={19} />
 
-            <span className="ami-input">
-              <LockKeyhole size={19} />
+                  <input
+                    id="aml-password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    required
+                    disabled={loading}
+                  />
 
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter your password"
-                autoComplete="current-password"
-                required
-                disabled={loading}
-              />
+                  <button
+                    type="button"
+                    className="aml-password-toggle"
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((current) => !current)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* SECURITY AND FORGOT PASSWORD */}
+
+              <div className="aml-form-options">
+                <span className="aml-protected">
+                  <ShieldCheck size={15} />
+                  Protected access
+                </span>
+
+                <Link to="/forgot-password">Forgot Password?</Link>
+              </div>
+
+              {/* SIGN IN BUTTON */}
 
               <button
-                type="button"
-                className="ami-input__toggle"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((current) => !current)}
+                type="submit"
+                className="aml-submit-button"
+                disabled={loading}
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                {loading ? (
+                  <>
+                    <LoaderCircle size={19} className="aml-spinner" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Sign In
+                    <ArrowRight size={20} />
+                  </>
+                )}
               </button>
-            </span>
-          </label>
 
-          {/* HELP LINKS */}
+              {/* REGISTER LINK */}
 
-          <div className="ami-form-row">
-            <span>
-              <ShieldCheck size={15} />
-              Protected account access
-            </span>
+              <div className="aml-register-row">
+                <span>New Student?</span>
 
-            <Link to="/forgot-password">Forgot password?</Link>
+                <Link to="/register">
+                  Create an Account
+                  <ArrowRight size={15} />
+                </Link>
+              </div>
+
+              {/* TECHNICIAN INFORMATION */}
+
+              <div className="aml-account-note">
+                <Info size={15} />
+
+                <p>
+                  Technician accounts are created by the Maintenance Manager.
+                  Please use your assigned email and password.
+                </p>
+              </div>
+            </form>
           </div>
 
-          {/* SIGN IN */}
-
-          <button
-            type="submit"
-            className="ami-button ami-button--gold ami-submit"
-            disabled={loading}
-          >
-            {loading ? (
-              <>
-                <span className="ami-spinner" />
-                Signing in...
-              </>
-            ) : (
-              <>
-                Sign In
-                <ArrowRight size={18} />
-              </>
-            )}
-          </button>
-
-          {/* REGISTRATION INFORMATION */}
-
-          <p className="ami-form-switch">
-            New Student?{" "}
-            <Link to="/register">
-              Create an account
-              <ArrowRight size={14} />
-            </Link>
-          </p>
-
-          <p
-            style={{
-              marginTop: "12px",
-              textAlign: "center",
-              fontSize: "12px",
-              color: "#64748b",
-              lineHeight: "1.6",
-            }}
-          >
-            Technician accounts are created by the Maintenance Manager. Please
-            use your assigned email and password.
-          </p>
-        </form>
+          <footer className="aml-login-footer">
+            <ShieldCheck size={14} />
+            Secure University Maintenance Portal
+          </footer>
+        </section>
       </div>
-    </AuthFrame>
+    </main>
   );
 }
