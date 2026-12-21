@@ -7,6 +7,7 @@ import {
   BarChart3,
   ChevronRight,
   ClipboardList,
+  ClipboardPlus,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
@@ -105,7 +106,19 @@ const menuGroups = [
     ],
   },
 
-  // NEW SEPARATE REPORT SECTION
+  // MAINTENANCE COMPLAINT REGISTRATION
+  {
+    title: "MAINTENANCE COMPLAINTS",
+    items: [
+      {
+        name: "Create Complaint",
+        path: "/store/create-complaint",
+        icon: ClipboardPlus,
+      },
+    ],
+  },
+
+  // REPORTS & ANALYTICS
   {
     title: "REPORTS & ANALYTICS",
     items: [

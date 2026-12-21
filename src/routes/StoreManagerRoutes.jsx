@@ -7,7 +7,7 @@ import { Route } from "react-router-dom";
 import StoreManagerLayout from "../layouts/store_manager/StoreManagerLayout";
 
 // ==========================================
-// PAGES
+// STORE MANAGER PAGES
 // ==========================================
 
 import StoreDashboard from "../modules/Storemanager/StoreDashboard";
@@ -27,7 +27,13 @@ import DamagedItems from "../modules/Storemanager/DamagedItems";
 import Notifications from "../modules/common/Notifications";
 
 // ==========================================
-// ROUTES
+// AMI MAINT. — COMPLAINT REGISTRATION
+// ==========================================
+
+import StaffCreateComplaint from "../pages/maintenance/StaffCreateComplaint";
+
+// ==========================================
+// STORE MANAGER ROUTES
 // ==========================================
 
 const StoreManagerRoutes = (
@@ -48,7 +54,7 @@ const StoreManagerRoutes = (
 
     <Route path="/store/low-stock" element={<LowStockAlerts />} />
 
-    {/* REQUESTS */}
+    {/* MATERIAL REQUESTS */}
 
     <Route path="/store/requests" element={<RequestManagement />} />
 
@@ -56,9 +62,15 @@ const StoreManagerRoutes = (
 
     <Route path="/store/issued-items" element={<IssuedItems />} />
 
-    {/* DAMAGED ITEMS */}
+    {/* RETRIEVED ITEMS */}
 
     <Route path="/store/damaged-items" element={<DamagedItems />} />
+
+    {/* ======================================
+        NEW — CREATE COMPLAINT
+    ====================================== */}
+
+    <Route path="/store/create-complaint" element={<StaffCreateComplaint />} />
 
     {/* NOTIFICATIONS */}
 
