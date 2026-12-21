@@ -16,6 +16,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardList,
+  ClipboardPlus,
   Clock3,
   Home,
   Loader2,
@@ -188,6 +189,8 @@ function matchesFilter(job, filter) {
 
 const MENU_ITEMS = [
   { id: "DASHBOARD", label: "Dashboard", icon: Home },
+
+  { id: "CREATE_COMPLAINT", label: "Create Complaint", icon: ClipboardPlus },
 
   { id: "ALL", label: "My Complaints", icon: ClipboardList },
 
@@ -621,6 +624,11 @@ export default function TechnicianDashboard() {
   function changeSection(next) {
     setMobileMenuOpen(false);
 
+    if (next === "CREATE_COMPLAINT") {
+      navigate("/technician/create-complaint");
+      return;
+    }
+
     if (next === "PROFILE") {
       setProfileOpen(true);
 
@@ -862,6 +870,16 @@ export default function TechnicianDashboard() {
                 Manage assigned complaints, repair progress, materials and
                 Student verification.
               </p>
+
+              <button
+                type="button"
+                onClick={() => navigate("/technician/create-complaint")}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#D6AD59] px-4 py-3 text-xs font-extrabold text-[#081B35] transition hover:bg-[#E8C477]"
+              >
+                <ClipboardPlus size={17} />
+                Create Complaint
+                <ArrowRight size={15} />
+              </button>
 
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="rounded-full bg-white/10 px-3 py-2 text-[11px] font-semibold">
@@ -1139,10 +1157,13 @@ export default function TechnicianDashboard() {
         aria-label="Technician navigation"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-lg backdrop-blur lg:hidden"
       >
-        {MENU_ITEMS.map((item) => {
+        {MENU_ITEMS.filter((item) => item.id !== "REOPENED").map((item) => {
           const Icon = item.icon;
 
-          const active = item.id !== "PROFILE" && section === item.id;
+          const active =
+            item.id !== "PROFILE" &&
+            item.id !== "CREATE_COMPLAINT" &&
+            section === item.id;
 
           return (
             <button
@@ -1169,11 +1190,7 @@ export default function TechnicianDashboard() {
         })}
       </nav>
 
-      {/* ==========================================**
-
-*&#xA0;      *&#xA0;         COMPLAINT DETAILS DRAWER**
-
-*&#xA0;      *&#xA0;     ========================================== */}
+      {/* COMPLAINT DETAILS DRAWER */}
 
       {selectedJob && (
         <div

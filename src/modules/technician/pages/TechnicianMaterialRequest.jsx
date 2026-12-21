@@ -17,11 +17,12 @@ import {
 import api from "../../../services/api";
 
 // =====================================================
-// AMI MAINT.
-// TECHNICIAN ADDITIONAL MATERIAL REQUESTS
+// AMI MAINT. — TECHNICIAN MATERIAL REQUEST
+// Store Manager Inventory Category Master integration
 // =====================================================
 
-const API = "/maintenance/material-requests";
+const REQUEST_API = "/maintenance/material-requests";
+const CATALOG_API = `${REQUEST_API}/catalog`;
 
 const UNITS = [
   "PIECE",
@@ -38,14 +39,14 @@ const UNITS = [
   "OTHER",
 ];
 
-const ACTIVE_STATUSES = new Set([
+const ACTIVE = new Set([
   "PENDING",
   "APPROVED_BY_STORE",
   "PARTIALLY_APPROVED",
   "PARTIALLY_ISSUED",
 ]);
 
-const ALLOWED_COMPLAINT_STATUSES = new Set([
+const CAN_REQUEST = new Set([
   "ASSIGNED",
   "IN_PROGRESS",
   "REOPENED",
@@ -53,7 +54,7 @@ const ALLOWED_COMPLAINT_STATUSES = new Set([
   "WAITING_FOR_MATERIAL",
 ]);
 
-const CLOSED_COMPLAINT_STATUSES = new Set([
+const CLOSED = new Set([
   "WORK_DONE",
   "COMPLETED",
   "AWAITING_STUDENT_CONFIRMATION",
@@ -66,14 +67,14 @@ const CLOSED_COMPLAINT_STATUSES = new Set([
 const inputClass =
   "w-full min-w-0 rounded-xl border border-slate-200 " +
   "bg-white px-3.5 py-3 text-sm text-[#102B52] " +
-  "outline-none transition focus:border-[#D6AD59] " +
+  "outline-none focus:border-[#D6AD59] " +
   "focus:ring-2 focus:ring-amber-100 " +
-  "disabled:cursor-not-allowed disabled:opacity-50";
+  "disabled:bg-slate-100 disabled:opacity-60";
 
-const primaryClass =
+const buttonClass =
   "inline-flex w-full items-center justify-center gap-2 " +
-  "rounded-xl bg-[#102B52] px-4 py-3 text-sm " +
-  "font-bold text-white transition hover:bg-[#204779] " +
+  "rounded-xl bg-[#102B52] px-4 py-3 text-sm font-bold " +
+  "text-white hover:bg-[#204779] " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 const upper = (value) =>
@@ -83,155 +84,202 @@ const upper = (value) =>
 
 const readable = (value) => String(value || "—").replaceAll("_", " ");
 
-const emptyItem = () => ({
-  itemName: "",
-  quantity: "1",
-  unit: "PIECE",
-});
-
-function formatQuantity(value) {
-  const number = Number(value);
-
-  if (!Number.isFinite(number)) return "0";
-
-  return number.toLocaleString("en-IN", {
+const formatQty = (value) =>
+  Number(value || 0).toLocaleString("en-IN", {
     maximumFractionDigits: 3,
   });
+
+const formatDate = (value) =>
+  value && !Number.isNaN(new Date(value).getTime())
+    ? new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(value))
+    : "—";
+
+const emptyItem = () => ({
+  category: "",
+  inventoryId: "",
+  quantity: "1",
+});
+
+// =====================================================
+// NORMALIZE STORE INVENTORY UNITS
+// =====================================================
+
+function requestUnit(unit) {
+  const key = upper(unit).replaceAll(".", "");
+
+  const aliases = {
+    NOS: "PIECE",
+    NO: "PIECE",
+    PCS: "PIECE",
+    PC: "PIECE",
+    PIECES: "PIECE",
+    EACH: "PIECE",
+    UNIT: "PIECE",
+    UNITS: "PIECE",
+    METRE: "METER",
+    METERS: "METER",
+    METRES: "METER",
+    MTR: "METER",
+    KGS: "KG",
+    KILOGRAM: "KG",
+    KILOGRAMS: "KG",
+    G: "GRAM",
+    GRAMS: "GRAM",
+    L: "LITER",
+    LTR: "LITER",
+    LITRE: "LITER",
+    LITRES: "LITER",
+    LITERS: "LITER",
+    MILLILITER: "ML",
+    MILLILITRE: "ML",
+    MILLILITERS: "ML",
+    BOXES: "BOX",
+    PACKETS: "PACKET",
+    ROLLS: "ROLL",
+    SETS: "SET",
+    PAIRS: "PAIR",
+  };
+
+  const normalized = aliases[key] || key;
+
+  return UNITS.includes(normalized) ? normalized : "OTHER";
 }
 
-function formatDate(value) {
-  if (!value) return "—";
+// =====================================================
+// STORE CATEGORY MASTER NORMALIZATION
+// No default/hardcoded categories
+// =====================================================
 
-  const date = new Date(value);
+function parseCatalog(data) {
+  if (
+    data?.success !== true ||
+    data?.source !== "CATEGORY_MASTER" ||
+    !Array.isArray(data?.categories) ||
+    !Array.isArray(data?.items)
+  ) {
+    throw new Error("Invalid Store Inventory Category Master response");
+  }
 
-  if (Number.isNaN(date.getTime())) return "—";
+  const categories = [
+    ...new Map(
+      data.categories
+        .map((c) =>
+          typeof c === "string" ? c.trim() : String(c?.name || "").trim(),
+        )
+        .filter(Boolean)
+        .map((name) => [name.toLowerCase(), name]),
+    ).values(),
+  ].sort((a, b) => a.localeCompare(b));
 
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  const categoryNames = new Map(
+    categories.map((name) => [name.toLowerCase(), name]),
+  );
+
+  const items = data.items
+    .flatMap((row) => {
+      const _id = String(row?._id || "").trim();
+      const itemName = String(row?.itemName || "").trim();
+
+      const categoryName = categoryNames.get(
+        String(row?.categoryName || "")
+          .trim()
+          .toLowerCase(),
+      );
+
+      if (!_id || !itemName || !categoryName || row?.isActive === false) {
+        return [];
+      }
+
+      return [
+        {
+          _id,
+          itemName,
+          itemCode: String(row?.itemCode || "").trim(),
+          categoryName,
+          unit: requestUnit(row?.unit),
+          currentStock: Number(row?.currentStock || 0),
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        a.categoryName.localeCompare(b.categoryName) ||
+        a.itemName.localeCompare(b.itemName),
+    );
+
+  return { categories, items };
+}
+
+// =====================================================
+// APPROVAL HELPERS
+// =====================================================
+
+function managerStatus(request) {
+  const status = upper(request.managerApprovalStatus);
+
+  return ["APPROVED", "REJECTED", "PENDING"].includes(status)
+    ? status
+    : "UNKNOWN";
 }
 
 function isActiveRequest(request) {
-  if (upper(request.managerApprovalStatus) === "REJECTED") {
-    return false;
-  }
-
-  return ACTIVE_STATUSES.has(upper(request.status));
+  return (
+    managerStatus(request) !== "REJECTED" && ACTIVE.has(upper(request.status))
+  );
 }
 
-function getManagerStatus(request) {
-  const status = upper(request.managerApprovalStatus);
+function requestStage(request) {
+  const manager = managerStatus(request);
+  const store = upper(request.status);
 
-  if (status === "APPROVED") return "APPROVED";
-  if (status === "REJECTED") return "REJECTED";
-  if (status === "PENDING") return "PENDING";
+  if (manager === "REJECTED")
+    return ["Rejected by Maintenance Manager", "rose"];
 
-  // Historic requests may not contain the newer
-  // manager-approval fields.
-  return "UNKNOWN";
+  if (manager === "PENDING")
+    return ["Pending Maintenance Manager Approval", "amber"];
+
+  if (store === "ISSUED") return ["Material Issued by Store", "emerald"];
+
+  if (store === "PARTIALLY_ISSUED")
+    return ["Partially Issued by Store", "blue"];
+
+  if (store === "REJECTED") return ["Rejected by Store Manager", "rose"];
+
+  if (store === "OUT_OF_STOCK") return ["Out of Stock", "amber"];
+
+  if (manager === "APPROVED") return ["Approved — Store Processing", "emerald"];
+
+  return ["Request Under Review", "slate"];
 }
 
-function getStage(request) {
-  const managerStatus = getManagerStatus(request);
-  const storeStatus = upper(request.status);
-
-  if (managerStatus === "REJECTED") {
-    return {
-      title: "Rejected by Maintenance Manager",
-      description:
-        "This request was rejected before being sent to the Store Manager.",
-      color: "rose",
-    };
-  }
-
-  if (managerStatus === "PENDING") {
-    return {
-      title: "Pending Maintenance Manager Approval",
-      description:
-        "Your request is waiting for the Maintenance Manager's decision.",
-      color: "amber",
-    };
-  }
-
-  if (storeStatus === "ISSUED") {
-    return {
-      title: "Material Issued by Store",
-      description:
-        "Open My Materials to verify and confirm physical receiving.",
-      color: "green",
-    };
-  }
-
-  if (storeStatus === "PARTIALLY_ISSUED") {
-    return {
-      title: "Partially Issued by Store",
-      description:
-        "Some approved material has been issued. Remaining quantities are pending.",
-      color: "blue",
-    };
-  }
-
-  if (storeStatus === "REJECTED") {
-    return {
-      title: "Rejected by Store Manager",
-      description: "The Store Manager has rejected the material request.",
-      color: "rose",
-    };
-  }
-
-  if (storeStatus === "OUT_OF_STOCK") {
-    return {
-      title: "Out of Stock",
-      description: "The requested material is currently unavailable in Store.",
-      color: "amber",
-    };
-  }
-
-  if (managerStatus === "APPROVED") {
-    return {
-      title: "Approved — Store Processing",
-      description:
-        "Maintenance Manager approval is complete. Store Manager can process this request.",
-      color: "green",
-    };
-  }
-
-  return {
-    title: "Request Status Unavailable",
-    description:
-      "This is an older request or its approval details are unavailable.",
-    color: "slate",
-  };
-}
-
-const toneClasses = {
+const tone = {
+  rose: "border-rose-200 bg-rose-50 text-rose-800",
   amber: "border-amber-200 bg-amber-50 text-amber-900",
-  green: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  rose: "border-rose-200 bg-rose-50 text-rose-900",
-  blue: "border-blue-200 bg-blue-50 text-blue-900",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  blue: "border-blue-200 bg-blue-50 text-blue-800",
   slate: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
 function StatusPill({ status }) {
   const value = upper(status);
 
-  let className = toneClasses.amber;
-
-  if (["APPROVED", "ISSUED", "CONFIRMED"].includes(value)) {
-    className = toneClasses.green;
-  } else if (["REJECTED", "CANCELLED"].includes(value)) {
-    className = toneClasses.rose;
-  } else if (["PARTIALLY_ISSUED", "APPROVED_BY_STORE"].includes(value)) {
-    className = toneClasses.blue;
-  } else if (value === "UNKNOWN") {
-    className = toneClasses.slate;
-  }
+  const color = ["ISSUED", "APPROVED", "CONFIRMED"].includes(value)
+    ? "emerald"
+    : ["REJECTED", "CANCELLED"].includes(value)
+      ? "rose"
+      : ["PARTIALLY_ISSUED", "APPROVED_BY_STORE"].includes(value)
+        ? "blue"
+        : value === "UNKNOWN"
+          ? "slate"
+          : "amber";
 
   return (
     <span
-      className={`inline-flex rounded-lg border px-2.5 py-1.5 text-[10px] font-extrabold ${className}`}
+      className={`inline-flex rounded-lg border px-2.5 py-1.5 text-[10px] font-extrabold ${tone[color]}`}
     >
       {readable(status)}
     </span>
@@ -239,20 +287,17 @@ function StatusPill({ status }) {
 }
 
 // =====================================================
-// SINGLE MATERIAL REQUEST HISTORY CARD
+// REQUEST HISTORY CARD
 // =====================================================
 
 function RequestCard({ request }) {
-  const managerStatus = getManagerStatus(request);
-  const stage = getStage(request);
-
-  const managerReviewed =
-    managerStatus === "APPROVED" || managerStatus === "REJECTED";
+  const [stage, color] = requestStage(request);
+  const manager = managerStatus(request);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4">
-        <div className="min-w-0">
+        <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-[#B48632]">
             Material Request
           </p>
@@ -270,29 +315,29 @@ function RequestCard({ request }) {
       </div>
 
       <div className="space-y-4 p-4">
-        <div className={`rounded-xl border p-3 ${toneClasses[stage.color]}`}>
-          <p className="text-xs font-extrabold">{stage.title}</p>
-
-          <p className="mt-1 text-xs leading-5">{stage.description}</p>
+        <div
+          className={`rounded-xl border p-3 text-xs font-bold ${tone[color]}`}
+        >
+          {stage}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-[#F8FAFD] p-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={16} className="text-[#B48632]" />
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold">
+              <ShieldCheck size={15} />
+              Maintenance Manager
+            </p>
 
-              <p className="text-xs font-black text-[#102B52]">
-                Maintenance Manager
+            <StatusPill status={manager} />
+
+            {request.managerRemarks && (
+              <p className="mt-2 text-xs text-slate-600">
+                {request.managerRemarks}
               </p>
-            </div>
+            )}
 
-            <div className="mt-3">
-              <StatusPill status={managerStatus} />
-            </div>
-
-            {managerReviewed && (
-              <p className="mt-2 text-xs text-slate-500">
-                Decision:{" "}
+            {(request.managerApprovedAt || request.managerRejectedAt) && (
+              <p className="mt-2 text-[11px] text-slate-500">
                 {formatDate(
                   request.managerApprovedAt || request.managerRejectedAt,
                 )}
@@ -301,124 +346,97 @@ function RequestCard({ request }) {
           </div>
 
           <div className="rounded-xl bg-[#F8FAFD] p-3">
-            <div className="flex items-center gap-2">
-              <Package size={16} className="text-[#B48632]" />
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold">
+              <Package size={15} />
+              Store Manager
+            </p>
 
-              <p className="text-xs font-black text-[#102B52]">Store Manager</p>
-            </div>
-
-            <div className="mt-3">
-              {managerStatus === "PENDING" || managerStatus === "REJECTED" ? (
-                <StatusPill status="NOT_SENT" />
-              ) : (
-                <StatusPill status={request.status} />
-              )}
-            </div>
+            <StatusPill
+              status={
+                ["PENDING", "REJECTED"].includes(manager)
+                  ? "NOT_SENT"
+                  : request.status
+              }
+            />
 
             {request.storeSlipNo && (
-              <p className="mt-2 break-all text-xs text-slate-500">
+              <p className="mt-2 break-all text-[11px] text-slate-500">
                 Slip: {request.storeSlipNo}
+              </p>
+            )}
+
+            {request.storeRemarks && (
+              <p className="mt-2 text-xs text-slate-600">
+                {request.storeRemarks}
               </p>
             )}
           </div>
         </div>
 
-        <div>
-          <p className="mb-2 text-xs font-black text-[#102B52]">
+        <div className="space-y-2">
+          <h5 className="text-xs font-extrabold text-[#102B52]">
             Requested Materials
-          </p>
+          </h5>
 
-          <div className="space-y-2">
-            {(request.materials || []).map((item, index) => (
-              <div
-                key={item._id || index}
-                className="rounded-xl border border-slate-100 bg-[#F8FAFD] p-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="text-sm font-bold text-[#102B52]">
-                    {item.itemName}
-                  </p>
+          {(request.materials || []).map((item, index) => (
+            <div
+              key={item._id || index}
+              className="rounded-xl border border-slate-100 bg-[#F8FAFD] p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-bold text-[#102B52]">
+                  {item.itemName}
+                </p>
 
-                  <StatusPill status={item.status || "PENDING"} />
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600 sm:grid-cols-4">
-                  <div>
-                    <p className="text-slate-400">Requested</p>
-                    <p className="mt-1 font-bold">
-                      {formatQuantity(item.quantity)} {item.unit}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-slate-400">Manager Approved</p>
-                    <p className="mt-1 font-bold">
-                      {managerStatus === "APPROVED" &&
-                      request.requestSource === "TECHNICIAN"
-                        ? formatQuantity(item.managerApprovedQuantity ?? 0)
-                        : "—"}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-slate-400">Store Approved</p>
-                    <p className="mt-1 font-bold">
-                      {formatQuantity(item.approvedQuantity)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-slate-400">Issued</p>
-                    <p className="mt-1 font-bold">
-                      {formatQuantity(item.issuedQuantity)}
-                    </p>
-                  </div>
-                </div>
-
-                {item.storeRemarks && (
-                  <p className="mt-3 text-xs text-slate-500">
-                    Store Remarks: {item.storeRemarks}
-                  </p>
-                )}
+                <StatusPill status={item.status || "PENDING"} />
               </div>
-            ))}
-          </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3 text-[11px] text-slate-600 sm:grid-cols-4">
+                <p>
+                  Requested
+                  <br />
+                  <strong>
+                    {formatQty(item.quantity)} {item.unit}
+                  </strong>
+                </p>
+
+                <p>
+                  Manager Approved
+                  <br />
+                  <strong>
+                    {manager === "APPROVED" &&
+                    request.requestSource === "TECHNICIAN"
+                      ? formatQty(item.managerApprovedQuantity)
+                      : "—"}
+                  </strong>
+                </p>
+
+                <p>
+                  Store Approved
+                  <br />
+                  <strong>{formatQty(item.approvedQuantity)}</strong>
+                </p>
+
+                <p>
+                  Issued
+                  <br />
+                  <strong>{formatQty(item.issuedQuantity)}</strong>
+                </p>
+              </div>
+
+              {item.storeRemarks && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Store Remarks: {item.storeRemarks}
+                </p>
+              )}
+            </div>
+          ))}
         </div>
 
         {request.reason && (
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-bold text-[#102B52]">
-              Technician Reason
-            </p>
-
-            <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-600">
-              {request.reason}
-            </p>
-          </div>
-        )}
-
-        {request.managerRemarks && (
-          <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
-            <p className="text-xs font-bold text-amber-900">
-              Maintenance Manager Remarks
-            </p>
-
-            <p className="mt-1 whitespace-pre-wrap text-xs text-amber-800">
-              {request.managerRemarks}
-            </p>
-          </div>
-        )}
-
-        {request.storeRemarks && (
-          <div className="rounded-xl bg-blue-50 p-3">
-            <p className="text-xs font-bold text-blue-900">
-              Store Manager Remarks
-            </p>
-
-            <p className="mt-1 whitespace-pre-wrap text-xs text-blue-800">
-              {request.storeRemarks}
-            </p>
-          </div>
+          <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+            <strong>Technician Reason:</strong> {request.reason}
+          </p>
         )}
       </div>
     </article>
@@ -431,6 +449,9 @@ function RequestCard({ request }) {
 
 export default function TechnicianMaterialRequest({ complaint }) {
   const complaintId = complaint?._id;
+  const status = upper(complaint?.status);
+  const closed = CLOSED.has(status);
+  const allowed = CAN_REQUEST.has(status);
 
   const [requests, setRequests] = useState([]);
   const [materials, setMaterials] = useState([emptyItem()]);
@@ -441,14 +462,16 @@ export default function TechnicianMaterialRequest({ complaint }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const status = upper(complaint?.status);
+  const [catalog, setCatalog] = useState({
+    categories: [],
+    items: [],
+  });
 
-  const canRequest = ALLOWED_COMPLAINT_STATUSES.has(status);
-
-  const closed = CLOSED_COMPLAINT_STATUSES.has(status);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
 
   // =====================================================
-  // FETCH REQUESTS
+  // FETCH MATERIAL REQUESTS
   // =====================================================
 
   const load = useCallback(
@@ -463,11 +486,11 @@ export default function TechnicianMaterialRequest({ complaint }) {
       else setLoading(true);
 
       try {
-        const response = await api.get(`${API}/complaint/${complaintId}`);
+        const { data } = await api.get(
+          `${REQUEST_API}/complaint/${complaintId}`,
+        );
 
-        const body = response?.data || {};
-
-        const items = body.requests || body.materialRequests || [];
+        const items = data?.requests || data?.materialRequests || [];
 
         if (!Array.isArray(items)) {
           throw new Error("Invalid material request response");
@@ -477,17 +500,14 @@ export default function TechnicianMaterialRequest({ complaint }) {
         setError("");
 
         if (silent) {
-          toast.success("Material requests refreshed", {
-            duration: 1100,
-          });
+          toast.success("Material requests refreshed");
         }
       } catch (err) {
-        const message =
+        setError(
           err?.response?.data?.message ||
-          err?.message ||
-          "Unable to load material requests";
-
-        setError(message);
+            err?.message ||
+            "Unable to load material requests",
+        );
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -496,9 +516,40 @@ export default function TechnicianMaterialRequest({ complaint }) {
     [complaintId],
   );
 
+  // =====================================================
+  // FETCH STORE INVENTORY CATALOG
+  // =====================================================
+
+  const loadCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    setCatalogError("");
+
+    try {
+      const { data } = await api.get(CATALOG_API);
+
+      setCatalog(parseCatalog(data));
+    } catch (err) {
+      setCatalog({ categories: [], items: [] });
+
+      setCatalogError(
+        err?.response?.status === 403
+          ? "Technician does not have access to the Store Inventory catalog. Update the backend read permission."
+          : err?.response?.data?.message ||
+              err?.message ||
+              "Cannot load Store Inventory catalog",
+      );
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
 
   // =====================================================
   // DERIVED DATA
@@ -514,78 +565,95 @@ export default function TechnicianMaterialRequest({ complaint }) {
     [requests],
   );
 
-  const activeRequest = useMemo(
-    () => sortedRequests.find(isActiveRequest),
-    [sortedRequests],
-  );
+  const activeRequest = sortedRequests.find(isActiveRequest);
 
-  const pendingManager = requests.filter(
-    (request) => getManagerStatus(request) === "PENDING",
+  const pending = requests.filter((r) => managerStatus(r) === "PENDING").length;
+
+  const approved = requests.filter(
+    (r) => managerStatus(r) === "APPROVED",
   ).length;
 
-  const approvedManager = requests.filter(
-    (request) => getManagerStatus(request) === "APPROVED",
-  ).length;
-
-  const rejectedManager = requests.filter(
-    (request) => getManagerStatus(request) === "REJECTED",
+  const rejected = requests.filter(
+    (r) => managerStatus(r) === "REJECTED",
   ).length;
 
   const canSubmit =
-    canRequest &&
+    allowed &&
     !activeRequest &&
     !loading &&
     !refreshing &&
     !submitting &&
-    !error;
+    !error &&
+    !catalogLoading &&
+    !catalogError &&
+    catalog.items.length > 0;
+
+  const itemsForCategory = (name) =>
+    catalog.items.filter((i) => i.categoryName === name);
 
   // =====================================================
-  // MATERIAL FORM
+  // MATERIAL FORM ACTIONS
   // =====================================================
 
-  function updateItem(index, field, value) {
+  const changeItem = (index, field, value) => {
     setMaterials((current) =>
-      current.map((item, i) =>
-        i === index ? { ...item, [field]: value } : item,
+      current.map((row, i) =>
+        i !== index
+          ? row
+          : field === "category"
+            ? {
+                ...row,
+                category: value,
+                inventoryId: "",
+              }
+            : {
+                ...row,
+                [field]: value,
+              },
       ),
     );
-  }
+  };
 
-  function addItem() {
+  const addItem = () => {
     if (materials.length >= 30) {
-      toast.error("Maximum 30 materials allowed", {
-        duration: 1400,
-      });
+      toast.error("Maximum 30 materials allowed");
       return;
     }
 
     setMaterials((current) => [...current, emptyItem()]);
-  }
+  };
 
-  function removeItem(index) {
+  const removeItem = (index) => {
     setMaterials((current) =>
-      current.length > 1 ? current.filter((_, i) => i !== index) : current,
+      current.length === 1 ? current : current.filter((_, i) => i !== index),
     );
-  }
+  };
 
   // =====================================================
-  // SUBMIT ADDITIONAL MATERIAL REQUEST
+  // SUBMIT REQUEST
   // =====================================================
 
-  async function submit(event) {
+  const submit = async (event) => {
     event.preventDefault();
 
     if (!complaintId || submitting) return;
 
-    if (!canRequest || closed) {
-      toast.error("Materials cannot be requested for this complaint status", {
-        duration: 1500,
-      });
+    if (!allowed || closed) {
+      toast.error("Materials cannot be requested for this complaint status");
       return;
     }
 
-    if (loading || refreshing || error) {
-      toast.error("Refresh material requests before submitting");
+    if (
+      loading ||
+      refreshing ||
+      error ||
+      catalogLoading ||
+      catalogError ||
+      !catalog.items.length
+    ) {
+      toast.error(
+        "Refresh material requests and Store catalog before submitting",
+      );
       return;
     }
 
@@ -594,63 +662,73 @@ export default function TechnicianMaterialRequest({ complaint }) {
       return;
     }
 
-    const cleanMaterials = materials.map((item) => ({
-      itemName: String(item.itemName || "").trim(),
-      quantity: Number(item.quantity),
-      unit: upper(item.unit),
-    }));
+    const records = materials.map((row) =>
+      catalog.items.find(
+        (item) =>
+          item._id === row.inventoryId && item.categoryName === row.category,
+      ),
+    );
+
+    const invalid = materials.some((row, index) => {
+      const qty = Number(row.quantity);
+
+      return (
+        !records[index] ||
+        !Number.isFinite(qty) ||
+        qty <= 0 ||
+        Math.abs(qty * 1000 - Math.round(qty * 1000)) > 1e-7
+      );
+    });
+
+    if (invalid) {
+      toast.error("Select Store category, material and valid quantity");
+      return;
+    }
 
     if (
-      cleanMaterials.some(
-        (item) =>
-          !item.itemName ||
-          item.itemName.length > 150 ||
-          !Number.isFinite(item.quantity) ||
-          item.quantity < 0.01 ||
-          !UNITS.includes(item.unit),
-      )
+      new Set(materials.map((row) => row.inventoryId)).size !== materials.length
     ) {
-      toast.error("Enter valid material names, quantities and units", {
-        duration: 1700,
-      });
+      toast.error("The same item cannot be requested twice in one request");
       return;
     }
 
-    if (reason.trim().length < 5) {
-      toast.error("Enter a reason of at least 5 characters", {
-        duration: 1700,
-      });
+    if (reason.trim().length < 5 || reason.trim().length > 1000) {
+      toast.error("Enter a reason between 5 and 1000 characters");
       return;
     }
+
+    const payload = records.map((item, index) => ({
+      itemName: item.itemName,
+      ...(item.itemCode ? { itemCode: item.itemCode } : {}),
+      quantity: Number(materials[index].quantity),
+      unit: item.unit,
+    }));
 
     setSubmitting(true);
 
     try {
-      await api.post(`${API}/create`, {
+      await api.post(`${REQUEST_API}/create`, {
         complaintId,
-        materials: cleanMaterials,
+        materials: payload,
         reason: reason.trim(),
       });
 
-      toast.success("Request sent to Maintenance Manager for approval", {
-        duration: 1500,
-      });
+      toast.success("Request sent to Maintenance Manager for approval");
 
       setMaterials([emptyItem()]);
       setReason("");
 
       await load();
     } catch (err) {
-      const message =
-        err?.response?.data?.message || "Unable to submit material request";
-
-      toast.error(message, { duration: 2200 });
+      toast.error(
+        err?.response?.data?.message || "Unable to submit material request",
+      );
 
       await load();
     } finally {
       setSubmitting(false);
     }
-  }
+  };
 
   // =====================================================
   // UI
@@ -658,9 +736,11 @@ export default function TechnicianMaterialRequest({ complaint }) {
 
   return (
     <section className="min-w-0 space-y-5">
+      {/* HEADER */}
+
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+          <div>
             <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#B48632]">
               AMI MAINT. · TECHNICIAN
             </p>
@@ -671,9 +751,8 @@ export default function TechnicianMaterialRequest({ complaint }) {
             </h3>
 
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              Request materials needed during repair work. Your Maintenance
-              Manager must approve the request before the Store Manager can
-              issue materials.
+              Select materials from Store inventory. Maintenance Manager
+              approval is required before Store Manager can issue materials.
             </p>
           </div>
 
@@ -681,190 +760,281 @@ export default function TechnicianMaterialRequest({ complaint }) {
             type="button"
             onClick={() => load(true)}
             disabled={loading || refreshing || submitting}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#102B52] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold disabled:opacity-50"
           >
             <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
-            Refresh
+            Refresh Requests
           </button>
         </div>
 
+        {/* REQUEST COUNTS */}
+
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
-            ["Pending", pendingManager, Clock3],
-            ["Approved", approvedManager, CheckCircle2],
-            ["Rejected", rejectedManager, XCircle],
-          ].map(([label, value, Icon]) => (
+            ["Pending", pending, Clock3],
+            ["Approved", approved, CheckCircle2],
+            ["Rejected", rejected, XCircle],
+          ].map(([label, count, Icon]) => (
             <div
               key={label}
               className="rounded-xl border border-slate-100 bg-[#F8FAFD] p-3"
             >
               <Icon size={17} className="text-[#B48632]" />
 
-              <p className="mt-2 text-xl font-black text-[#102B52]">{value}</p>
+              <p className="mt-2 text-xl font-black text-[#102B52]">{count}</p>
 
-              <p className="text-[10px] font-semibold text-slate-500">
-                {label}
-              </p>
+              <p className="text-[10px] text-slate-500">{label}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 rounded-xl bg-[#F8FAFD] p-3 text-xs">
-          <span className="font-bold text-[#102B52]">Complaint:</span>{" "}
-          {complaint?.complaintId || "—"}
-          <span className="mx-2 text-slate-300">|</span>
-          <span className="font-bold text-[#102B52]">Status:</span>{" "}
-          {readable(status)}
-        </div>
+        <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs">
+          <strong>Complaint:</strong> {complaint?.complaintId || "—"}
+          {" · "}
+          <strong>Status:</strong> {readable(status)}
+        </p>
 
         {closed && (
-          <div className="mt-4 flex gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-            <AlertCircle size={17} className="shrink-0" />
-            This complaint is no longer open for material requests. Previous
-            requests remain available below.
-          </div>
+          <p className="mt-3 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">
+            This complaint is closed for new material requests. History remains
+            accessible below.
+          </p>
         )}
 
-        {!closed && !canRequest && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-            Material requests are unavailable for the current complaint status.
-          </div>
+        {!closed && !allowed && (
+          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+            Material requests are unavailable for this complaint status.
+          </p>
         )}
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700"
-        >
-          <AlertCircle size={17} className="shrink-0" />
-          {error}
+      {/* STORE INVENTORY STATUS */}
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-black text-[#102B52]">
+              Store Inventory Catalog
+            </p>
+
+            <p className="mt-1 text-xs text-slate-500">
+              {catalogLoading
+                ? "Loading Store categories..."
+                : `${catalog.categories.length} categories · ${catalog.items.length} inventory materials`}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={loadCatalog}
+            disabled={catalogLoading || submitting}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold disabled:opacity-50"
+          >
+            <RefreshCw
+              size={15}
+              className={catalogLoading ? "animate-spin" : ""}
+            />
+            Refresh Catalog
+          </button>
         </div>
+
+        {catalogError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700"
+          >
+            {catalogError}
+          </p>
+        )}
+
+        {!catalogLoading && !catalogError && catalog.items.length === 0 && (
+          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            No Store inventory materials are assigned to active categories yet.
+          </p>
+        )}
+      </div>
+
+      {/* ERROR */}
+
+      {error && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700"
+        >
+          <AlertCircle size={17} />
+          {error}
+        </p>
       )}
 
+      {/* ACTIVE REQUEST */}
+
       {activeRequest && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
-          <Clock3 size={17} className="shrink-0" />
-          <p>
-            An active material request already exists for this complaint.
-            Complete or resolve that request before submitting another.
-          </p>
-        </div>
+        <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <Clock3 size={17} />
+          An active material request already exists. Complete or resolve it
+          before requesting more.
+        </p>
       )}
+
+      {/* NEW MATERIAL REQUEST */}
 
       {canSubmit && (
         <form
           onSubmit={submit}
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
         >
-          <div className="flex items-center gap-2">
-            <ClipboardList size={18} className="text-[#B48632]" />
+          <h4 className="flex items-center gap-2 text-sm font-black text-[#102B52]">
+            <ClipboardList size={18} />
+            New Material Request
+          </h4>
 
-            <h4 className="text-sm font-black text-[#102B52]">
-              New Material Request
-            </h4>
-          </div>
+          {materials.map((row, index) => {
+            const selected = catalog.items.find(
+              (item) =>
+                item._id === row.inventoryId &&
+                item.categoryName === row.category,
+            );
 
-          <div className="space-y-3">
-            {materials.map((item, index) => (
+            return (
               <div
                 key={index}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-extrabold text-[#102B52]">
-                    Material {index + 1}
-                  </p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold">Material {index + 1}</p>
 
                   {materials.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeItem(index)}
-                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
                       aria-label={`Remove material ${index + 1}`}
+                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
                     >
                       <Trash2 size={16} />
                     </button>
                   )}
                 </div>
 
-                <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  <input
-                    required
-                    maxLength={150}
-                    value={item.itemName}
-                    onChange={(event) =>
-                      updateItem(index, "itemName", event.target.value)
-                    }
-                    placeholder="Material name"
-                    className={`${inputClass} sm:col-span-3`}
-                  />
+                {/* CATEGORY */}
 
-                  <input
-                    required
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    value={item.quantity}
-                    onChange={(event) =>
-                      updateItem(index, "quantity", event.target.value)
-                    }
-                    placeholder="Quantity"
-                    className={inputClass}
-                  />
-
+                <label className="block text-xs font-bold">
+                  Store Category *
                   <select
-                    value={item.unit}
-                    onChange={(event) =>
-                      updateItem(index, "unit", event.target.value)
+                    required
+                    value={row.category}
+                    onChange={(e) =>
+                      changeItem(index, "category", e.target.value)
                     }
-                    className={`${inputClass} sm:col-span-2`}
+                    className={`mt-2 ${inputClass}`}
                   >
-                    {UNITS.map((unit) => (
-                      <option key={unit} value={unit}>
-                        {unit}
+                    <option value="">Select Category</option>
+
+                    {catalog.categories.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
                       </option>
                     ))}
                   </select>
+                </label>
+
+                {/* STORE INVENTORY ITEM */}
+
+                <label className="block text-xs font-bold">
+                  Material Name *
+                  <select
+                    required
+                    value={row.inventoryId}
+                    disabled={!row.category}
+                    onChange={(e) =>
+                      changeItem(index, "inventoryId", e.target.value)
+                    }
+                    className={`mt-2 ${inputClass}`}
+                  >
+                    <option value="">Select Material</option>
+
+                    {itemsForCategory(row.category).map((item) => (
+                      <option key={item._id} value={item._id}>
+                        {item.itemName} · {item.itemCode || "No Code"} · Stock{" "}
+                        {formatQty(item.currentStock)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {row.category &&
+                  itemsForCategory(row.category).length === 0 && (
+                    <p className="text-xs font-semibold text-amber-700">
+                      Store Manager has not assigned any inventory material to
+                      this category.
+                    </p>
+                  )}
+
+                {/* QUANTITY + UNIT */}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-xs font-bold">
+                    Quantity *
+                    <input
+                      type="number"
+                      min="0.001"
+                      step="0.001"
+                      required
+                      value={row.quantity}
+                      onChange={(e) =>
+                        changeItem(index, "quantity", e.target.value)
+                      }
+                      className={`mt-2 ${inputClass}`}
+                    />
+                  </label>
+
+                  <label className="block text-xs font-bold">
+                    Unit (Auto)
+                    <input
+                      readOnly
+                      value={selected?.unit || ""}
+                      placeholder="Select material"
+                      className={`mt-2 ${inputClass} bg-slate-100`}
+                    />
+                  </label>
                 </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
+
+          {/* ADD ANOTHER MATERIAL */}
 
           <button
             type="button"
             onClick={addItem}
             disabled={materials.length >= 30}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-[#102B52] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold disabled:opacity-50"
           >
             <Plus size={16} />
             Add Another Material
           </button>
 
-          <div>
-            <label className="mb-2 block text-xs font-bold text-[#102B52]">
-              Reason for Additional Materials *
-            </label>
+          {/* REASON */}
 
+          <label className="block text-xs font-bold">
+            Reason for Additional Materials *
             <textarea
-              required
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
               rows={4}
               minLength={5}
               maxLength={1000}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder="Example: While repairing the tube light, I found that the holder is also damaged. Two new holders are required."
-              className={inputClass}
+              required
+              placeholder="Explain why these additional materials are needed..."
+              className={`mt-2 ${inputClass}`}
             />
-          </div>
+          </label>
 
-          <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
-            Submitting this request does not deduct inventory stock. Stock will
-            only be deducted when the Store Manager actually issues the approved
-            material.
-          </div>
+          <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
+            Submitting a request does not deduct stock. Inventory is deducted
+            only when Store Manager physically issues approved materials.
+          </p>
 
-          <button type="submit" disabled={submitting} className={primaryClass}>
+          <button type="submit" disabled={submitting} className={buttonClass}>
             {submitting ? (
               <Loader2 size={17} className="animate-spin" />
             ) : (
@@ -878,6 +1048,8 @@ export default function TechnicianMaterialRequest({ complaint }) {
         </form>
       )}
 
+      {/* MATERIAL REQUEST HISTORY */}
+
       <section className="rounded-2xl border border-slate-200 bg-[#F8FAFD] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -886,28 +1058,23 @@ export default function TechnicianMaterialRequest({ complaint }) {
             </h4>
 
             <p className="mt-1 text-xs text-slate-500">
-              Track Manager approvals, Store decisions and issued quantities.
+              Manager approval, Store decision and issued quantity.
             </p>
           </div>
 
-          <span className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#102B52]">
+          <span className="rounded-lg bg-white px-3 py-2 text-xs font-bold">
             {requests.length} Requests
           </span>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-xs text-slate-500">
-            <Loader2 size={19} className="animate-spin" />
-            Loading request history...
+          <div className="flex justify-center py-12">
+            <Loader2 size={25} className="animate-spin" />
           </div>
         ) : sortedRequests.length === 0 ? (
-          <div className="py-12 text-center">
-            <Package size={30} className="mx-auto text-slate-300" />
-
-            <p className="mt-3 text-xs text-slate-500">
-              No material requests found for this complaint.
-            </p>
-          </div>
+          <p className="py-12 text-center text-xs text-slate-500">
+            No material requests found for this complaint.
+          </p>
         ) : (
           <div className="mt-4 space-y-3">
             {sortedRequests.map((request) => (

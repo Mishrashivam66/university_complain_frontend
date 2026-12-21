@@ -1,3 +1,4 @@
+
 import { Route } from "react-router-dom";
 
 // ==========================================
@@ -9,7 +10,9 @@ import WardenLayout from "../layouts/warden/WardenLayout";
 // ==========================================
 // PAGES
 // ==========================================
+
 import Notifications from "../modules/common/Notifications";
+
 import WardenDashboard from "../modules/warden/WardenDashboard";
 
 import ManageStudents from "../modules/warden/ManageStudents";
@@ -39,59 +42,123 @@ import StudentHistory from "../modules/warden/StudentHistory";
 import StudentProfile from "../modules/warden/StudentProfile";
 
 // ==========================================
-// ROUTES
+// AMI MAINT. - CREATE COMPLAINT
+// Shared complaint registration component
+// ==========================================
+
+import StaffCreateComplaint from "../pages/maintenance/StaffCreateComplaint";
+
+// ==========================================
+// WARDEN ROUTES
 // ==========================================
 
 const Wardenroutes = (
   <Route path="/warden" element={<WardenLayout />}>
+
     {/* DASHBOARD */}
 
-    <Route path="dashboard" element={<WardenDashboard />} />
+    <Route
+      path="dashboard"
+      element={<WardenDashboard />}
+    />
 
     {/* STUDENTS */}
 
-    <Route path="manage-students" element={<ManageStudents />} />
+    <Route
+      path="manage-students"
+      element={<ManageStudents />}
+    />
 
-    <Route path="pending-students" element={<PendingStudents />} />
+    <Route
+      path="pending-students"
+      element={<PendingStudents />}
+    />
 
-    <Route path="student-history" element={<StudentHistory />} />
+    <Route
+      path="student-history"
+      element={<StudentHistory />}
+    />
 
-    <Route path="student-profile/:id" element={<StudentProfile />} />
+    <Route
+      path="student-profile/:id"
+      element={<StudentProfile />}
+    />
 
-    {/* COMPLAINTS */}
+    {/* =====================================
+        COMPLAINT REGISTRATION
+    ===================================== */}
 
-    <Route path="complaints" element={<HostelComplaints />} />
+    <Route
+      path="create-complaint"
+      element={<StaffCreateComplaint />}
+    />
 
-    <Route path="mess-complaints" element={<MessComplaints />} />
+    {/* EXISTING COMPLAINT MANAGEMENT */}
 
-    <Route path="escalation" element={<ComplaintEscalation />} />
+    <Route
+      path="complaints"
+      element={<HostelComplaints />}
+    />
+
+    <Route
+      path="mess-complaints"
+      element={<MessComplaints />}
+    />
+
+    <Route
+      path="escalation"
+      element={<ComplaintEscalation />}
+    />
 
     {/* EMERGENCY */}
 
-    <Route path="emergency-alerts" element={<EmergencyAlerts />} />
+    <Route
+      path="emergency-alerts"
+      element={<EmergencyAlerts />}
+    />
 
     {/* ROOM */}
 
-    <Route path="room-allocation" element={<RoomAllocation />} />
+    <Route
+      path="room-allocation"
+      element={<RoomAllocation />}
+    />
 
     {/* VISITOR */}
 
-    <Route path="visitor-management" element={<VisitorManagement />} />
+    <Route
+      path="visitor-management"
+      element={<VisitorManagement />}
+    />
 
     {/* DISCIPLINE */}
 
-    <Route path="discipline" element={<HostelDiscipline />} />
+    <Route
+      path="discipline"
+      element={<HostelDiscipline />}
+    />
 
     {/* NOTICES */}
 
-    <Route path="notices" element={<HostelNotices />} />
+    <Route
+      path="notices"
+      element={<HostelNotices />}
+    />
 
     {/* REPORTS */}
 
-    <Route path="reports" element={<WardenReports />} />
+    <Route
+      path="reports"
+      element={<WardenReports />}
+    />
 
     {/* NOTIFICATIONS */}
-    <Route path="notifications" element={<Notifications />} />
+
+    <Route
+      path="notifications"
+      element={<Notifications />}
+    />
+
   </Route>
 );
 

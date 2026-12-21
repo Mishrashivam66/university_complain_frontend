@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+
 import {
   LayoutDashboard,
   Users,
   ClipboardList,
+  ClipboardPlus,
   ShieldAlert,
   AlertTriangle,
   FileBarChart2,
@@ -25,9 +27,11 @@ import NotificationBell from "../../modules/notifications/components/Notificatio
 // =====================================================
 // SAFE USER FETCH
 // =====================================================
+
 const getStoredUser = () => {
   try {
     const storedUser = localStorage.getItem("user");
+
     return storedUser ? JSON.parse(storedUser) : {};
   } catch (error) {
     console.error("USER PARSE ERROR:", error);
@@ -36,9 +40,10 @@ const getStoredUser = () => {
 };
 
 // =====================================================
-// WARDEN SIDEBAR GROUPS
-// Existing working paths are preserved.
+// AMI MAINT. — WARDEN SIDEBAR GROUPS
+// Existing routes and features are preserved.
 // =====================================================
+
 const menuGroups = [
   {
     id: "overview",
@@ -74,6 +79,14 @@ const menuGroups = [
     label: "MAINTENANCE OPERATIONS",
     icon: Settings2,
     items: [
+      // NEW: Separate complaint registration page
+      {
+        name: "Create Complaint",
+        path: "/warden/create-complaint",
+        icon: ClipboardPlus,
+      },
+
+      // Existing complaint management
       {
         name: "Hostel Complaints",
         path: "/warden/complaints",
@@ -110,6 +123,10 @@ const menuGroups = [
   },
 ];
 
+// =====================================================
+// DEFAULT EXPANDED GROUPS
+// =====================================================
+
 const getInitialExpanded = () => ({
   overview: true,
   "student-security": true,
@@ -120,6 +137,7 @@ const getInitialExpanded = () => ({
 // =====================================================
 // WARDEN LAYOUT
 // =====================================================
+
 const WardenLayout = () => {
   const navigate = useNavigate();
 
@@ -134,6 +152,7 @@ const WardenLayout = () => {
   // ===================================================
   // GROUP TOGGLE
   // ===================================================
+
   const toggleGroup = (groupId) => {
     setExpandedGroups((previous) => ({
       ...previous,
@@ -142,8 +161,9 @@ const WardenLayout = () => {
   };
 
   // ===================================================
-  // LOGOUT - ORIGINAL BEHAVIOR PRESERVED
+  // LOGOUT - EXISTING BEHAVIOR PRESERVED
   // ===================================================
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -156,6 +176,7 @@ const WardenLayout = () => {
   // ===================================================
   // SIDEBAR NAVIGATION
   // ===================================================
+
   const renderMenuGroup = (group) => {
     const isExpanded = expandedGroups[group.id];
 
@@ -228,11 +249,16 @@ const WardenLayout = () => {
     );
   };
 
+  // ===================================================
+  // MAIN LAYOUT
+  // ===================================================
+
   return (
     <div className="flex min-h-screen bg-[#F1F5FB]">
       {/* ==========================================
           MOBILE OVERLAY
       ========================================== */}
+
       {sidebarOpen && (
         <div
           className="
@@ -249,6 +275,7 @@ const WardenLayout = () => {
       {/* ==========================================
           SIDEBAR
       ========================================== */}
+
       <aside
         className={`
           fixed left-0 top-0 z-50
@@ -267,9 +294,8 @@ const WardenLayout = () => {
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        {/* ========================================
-            BRANDING
-        ======================================== */}
+        {/* BRANDING */}
+
         <div
           className="
             shrink-0
@@ -335,6 +361,7 @@ const WardenLayout = () => {
         {/* ========================================
             SCROLLABLE MENU
         ======================================== */}
+
         <nav
           className="
             min-h-0 flex-1
@@ -351,6 +378,7 @@ const WardenLayout = () => {
         {/* ========================================
             WARDEN USER CARD
         ======================================== */}
+
         <div className="shrink-0 border-t border-white/10 px-4 pt-4">
           <div
             className="
@@ -404,6 +432,7 @@ const WardenLayout = () => {
         {/* ========================================
             LOGOUT
         ======================================== */}
+
         <div className="shrink-0 p-4">
           <button
             type="button"
@@ -432,6 +461,7 @@ const WardenLayout = () => {
       {/* ==========================================
           MAIN AREA
       ========================================== */}
+
       <div
         className="
           flex min-h-screen min-w-0
@@ -442,6 +472,7 @@ const WardenLayout = () => {
         {/* ========================================
             TOPBAR
         ======================================== */}
+
         <header
           className="
             sticky top-0 z-30
@@ -457,6 +488,7 @@ const WardenLayout = () => {
           "
         >
           {/* LEFT */}
+
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -501,8 +533,8 @@ const WardenLayout = () => {
           </div>
 
           {/* RIGHT */}
+
           <div className="flex shrink-0 items-center gap-3">
-            {/* EXISTING NOTIFICATIONS */}
             <NotificationBell />
 
             <div
@@ -543,6 +575,7 @@ const WardenLayout = () => {
         {/* ========================================
             PAGE CONTENT - EXISTING ROUTES
         ======================================== */}
+
         <main
           className="
             min-w-0 flex-1
