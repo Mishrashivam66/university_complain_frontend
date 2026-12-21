@@ -1,0 +1,2643 @@
+/* ==========================================
+   AMI MAINT.
+   PREMIUM MINIMAL ARCHITECTURAL LANDING PAGE
+========================================== */
+
+.amlp-site {
+  --navy: #0c1e2c;
+  --navy-light: #193343;
+  --gold: #d4af63;
+  --gold-light: #f6dfaa;
+  --gold-dark: #94601e;
+  --ivory: #faf7f0;
+  --text: #172d3a;
+  --muted: #737a7d;
+  --border: #e6ded0;
+
+  width: 100%;
+  min-height: 100vh;
+  background: var(--ivory);
+  color: var(--text);
+
+  font-family: "Inter", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+
+  overflow: clip;
+}
+
+.amlp-site *,
+.amlp-site *::before,
+.amlp-site *::after {
+  box-sizing: border-box;
+}
+
+.amlp-site a {
+  text-decoration: none;
+}
+
+.amlp-site button {
+  font: inherit;
+}
+
+.amlp-site h1,
+.amlp-site h2,
+.amlp-site h3,
+.amlp-site p {
+  margin: 0;
+}
+
+.amlp-site section[id] {
+  scroll-margin-top: 100px;
+}
+
+.amlp-container {
+  width: min(1280px, calc(100% - 96px));
+  margin-inline: auto;
+}
+
+/* ==========================================
+   NAVBAR
+========================================== */
+
+.amlp-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
+  background: rgba(12, 30, 44, 0.97);
+
+  border-bottom: 1px solid rgba(212, 175, 99, 0.15);
+
+  backdrop-filter: blur(18px);
+}
+
+.amlp-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  min-height: 84px;
+  gap: 25px;
+}
+
+/* ==========================================
+   BRAND
+========================================== */
+
+.amlp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.amlp-brand-logo {
+  width: 48px;
+  height: 48px;
+  color: #d8b36e;
+}
+
+.amlp-brand strong {
+  display: block;
+
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  line-height: 1.1;
+
+  color: #fffaf1;
+}
+
+.amlp-brand strong span {
+  color: var(--gold);
+}
+
+.amlp-brand small {
+  display: block;
+  margin-top: 5px;
+
+  font-size: 8px;
+  letter-spacing: 0.035em;
+  color: #b5c2cb;
+}
+
+/* ==========================================
+   NAVIGATION LINKS
+========================================== */
+
+.amlp-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.amlp-nav > a {
+  position: relative;
+
+  color: #c5d0d8;
+  font-size: 12px;
+  font-weight: 500;
+
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.amlp-nav > a::after {
+  content: "";
+
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+
+  width: 0;
+  height: 1px;
+
+  background: var(--gold);
+  transition: width 0.25s;
+}
+
+.amlp-nav > a:hover {
+  color: var(--gold-light);
+}
+
+.amlp-nav > a:hover::after {
+  width: 100%;
+}
+
+.amlp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amlp-menu-toggle,
+.amlp-mobile-actions {
+  display: none;
+}
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.amlp-button {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  min-height: 42px;
+  padding: 0 22px;
+
+  border: 1px solid transparent;
+  border-radius: 7px;
+
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    box-shadow 0.2s,
+    filter 0.2s;
+}
+
+.amlp-button:hover {
+  transform: translateY(-2px);
+}
+
+.amlp-button--gold {
+  overflow: hidden;
+  isolation: isolate;
+
+  background: linear-gradient(115deg, #e7c47e 0%, #c4984c 55%, #a9762c 100%);
+
+  border-color: #d4af63;
+  color: #172733;
+
+  box-shadow: 0 5px 18px rgba(184, 137, 62, 0.15);
+}
+
+.amlp-button--gold::after {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+
+  top: -15px;
+  right: -25px;
+
+  width: 45px;
+  height: 90px;
+
+  background: linear-gradient(135deg, #fff0bd, #d6a34c);
+
+  transform: skewX(-28deg);
+  opacity: 0.7;
+}
+
+.amlp-button--gold:hover {
+  filter: brightness(1.08);
+}
+
+.amlp-button--outline {
+  color: #eee3cf;
+
+  border-color: rgba(212, 175, 99, 0.4);
+  background: transparent;
+}
+
+.amlp-button--outline:hover {
+  background: rgba(212, 175, 99, 0.08);
+  border-color: var(--gold);
+}
+
+.amlp-button--navy {
+  background: var(--navy);
+  color: #fffaf1;
+}
+
+.amlp-button--large {
+  min-height: 52px;
+  padding-inline: 27px;
+  font-size: 13px;
+}
+
+/* ==========================================
+   HERO SECTION
+========================================== */
+
+.amlp-hero {
+  position: relative;
+  isolation: isolate;
+
+  min-height: 650px;
+
+  background:
+    radial-gradient(ellipse at 75% 45%, #263d49 0%, transparent 55%),
+    linear-gradient(120deg, #0c1e2c 0%, #102735 60%, #142b39 100%);
+
+  overflow: hidden;
+}
+
+.amlp-hero-inner {
+  position: relative;
+  z-index: 3;
+
+  display: flex;
+  align-items: center;
+
+  min-height: 650px;
+
+  padding-top: 60px;
+  padding-bottom: 130px;
+}
+
+.amlp-hero-copy {
+  position: relative;
+  width: 52%;
+  max-width: 610px;
+}
+
+/* ==========================================
+   HERO TYPOGRAPHY
+========================================== */
+
+.amlp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #e2c38a;
+
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.amlp-eyebrow > span {
+  width: 7px;
+  height: 7px;
+
+  background: #d8b36e;
+  border-radius: 50%;
+
+  box-shadow: 0 0 0 4px rgba(212, 175, 99, 0.1);
+}
+
+.amlp-hero-line {
+  width: 48px;
+  height: 2px;
+
+  margin: 24px 0;
+
+  background: linear-gradient(90deg, #b17b32, #f4d99c);
+}
+
+.amlp-hero h1 {
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(48px, 5.2vw, 80px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+
+  color: #fffaf1;
+}
+
+.amlp-hero h1 em {
+  display: inline-block;
+  margin-top: 5px;
+
+  font-style: normal;
+
+  background: linear-gradient(110deg, #fff0bc, #d9b268 55%, #bd8b3c);
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.amlp-hero-copy > p {
+  max-width: 470px;
+
+  margin-top: 25px;
+
+  font-size: 14px;
+  line-height: 1.9;
+  color: #bdcbd3;
+}
+
+.amlp-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 13px;
+
+  margin-top: 28px;
+}
+
+.amlp-trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 21px;
+
+  margin-top: 29px;
+}
+
+.amlp-trust > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  font-size: 11px;
+  color: #cdd6dc;
+}
+
+.amlp-trust svg {
+  color: #d8b36e;
+}
+
+.amlp-connection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: 24px;
+
+  font-size: 10px;
+  color: #a5b6c1;
+}
+
+.amlp-connection > span {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: #89959e;
+}
+
+.amlp-connection > span.is-connected {
+  background: #61c9a1;
+  box-shadow: 0 0 8px rgba(97, 201, 161, 0.5);
+}
+
+/* ==========================================
+   HERO ANIMATED ARTWORK
+========================================== */
+
+.amlp-artwork {
+  position: absolute;
+
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 47%;
+
+  overflow: hidden;
+  pointer-events: none;
+
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 100%);
+}
+
+.amlp-art-grid {
+  position: absolute;
+  inset: 0;
+
+  background-image:
+    linear-gradient(rgba(212, 175, 99, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212, 175, 99, 0.035) 1px, transparent 1px);
+
+  background-size: 55px 55px;
+
+  mask-image: radial-gradient(ellipse at center, #000, transparent 80%);
+}
+
+.amlp-art-orbit {
+  position: absolute;
+
+  border: 1px solid rgba(212, 175, 99, 0.13);
+
+  border-radius: 50%;
+  transform: rotate(-30deg);
+}
+
+.amlp-art-orbit--one {
+  width: 750px;
+  height: 320px;
+
+  top: 20%;
+  left: -10%;
+}
+
+.amlp-art-orbit--two {
+  width: 850px;
+  height: 420px;
+
+  top: 15%;
+  left: -15%;
+}
+
+/* ==========================================
+   INFINITE AMI MAINT. MARQUEE
+========================================== */
+
+.amlp-marquee {
+  position: absolute;
+  left: 0;
+
+  width: 100%;
+  overflow: hidden;
+
+  user-select: none;
+}
+
+.amlp-marquee-track {
+  display: flex;
+
+  width: max-content;
+
+  animation: amlp-marquee-scroll 28s linear infinite;
+
+  will-change: transform;
+}
+
+.amlp-marquee-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.amlp-marquee-group > span {
+  display: block;
+  flex-shrink: 0;
+
+  padding-right: 55px;
+
+  font-size: clamp(85px, 10vw, 165px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.065em;
+
+  white-space: nowrap;
+}
+
+/* First row — solid metallic gold */
+
+.amlp-marquee--one {
+  top: 7%;
+  opacity: 0.42;
+}
+
+.amlp-marquee--one span {
+  background: linear-gradient(180deg, #fff0b3, #e1b763 45%, #9c6928);
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Second row — outlined gold */
+
+.amlp-marquee--two {
+  top: 31%;
+  opacity: 0.65;
+}
+
+.amlp-marquee--two .amlp-marquee-track {
+  animation-direction: reverse;
+  animation-duration: 35s;
+}
+
+.amlp-marquee--two span {
+  color: transparent;
+  -webkit-text-stroke: 1px #d9b36e;
+}
+
+/* Third row — subtle golden watermark */
+
+.amlp-marquee--three {
+  top: 55%;
+  opacity: 0.22;
+}
+
+.amlp-marquee--three .amlp-marquee-track {
+  animation-duration: 32s;
+}
+
+.amlp-marquee--three span {
+  color: #d9b36e;
+}
+
+@keyframes amlp-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ==========================================
+   ARCHITECTURAL ILLUSTRATION
+========================================== */
+
+.amlp-architecture {
+  position: absolute;
+
+  width: 95%;
+  max-width: 750px;
+  height: auto;
+
+  bottom: 10%;
+  right: 1%;
+
+  color: #d7b371;
+  opacity: 0.65;
+}
+
+.amlp-art-caption {
+  position: absolute;
+
+  right: 8%;
+  bottom: 17%;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  color: #e0c18a;
+}
+
+.amlp-art-caption > span {
+  width: 25px;
+  height: 1px;
+  background: #d4af63;
+}
+
+/* ==========================================
+   GOLDEN WAVE
+========================================== */
+
+.amlp-wave {
+  position: absolute;
+  z-index: 4;
+
+  bottom: -1px;
+  left: 0;
+
+  width: 100%;
+  height: 115px;
+
+  pointer-events: none;
+}
+
+/* ==========================================
+   CAMPUS STATISTICS
+========================================== */
+
+.amlp-statistics {
+  position: relative;
+  z-index: 5;
+
+  background: var(--ivory);
+  padding-bottom: 30px;
+}
+
+.amlp-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  gap: 16px;
+
+  transform: translateY(-18px);
+}
+
+.amlp-metric {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  min-height: 100px;
+  padding: 20px;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  background: #fffdf8;
+
+  box-shadow: 0 8px 24px rgba(31, 40, 45, 0.04);
+}
+
+.amlp-metric-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 49px;
+  height: 49px;
+
+  border-radius: 8px;
+
+  background: #f3e9d7;
+  color: #a77b35;
+}
+
+.amlp-metric strong {
+  display: block;
+
+  font-family: Georgia, serif;
+  font-size: 29px;
+  line-height: 1.1;
+
+  color: var(--navy);
+}
+
+.amlp-metric small {
+  display: block;
+  margin-top: 6px;
+
+  color: #737a7d;
+  font-size: 11px;
+}
+
+/* ==========================================
+   COMMON SECTION STYLING
+========================================== */
+
+.amlp-section {
+  padding: 95px 0;
+}
+
+.amlp-section-heading {
+  max-width: 750px;
+  margin: 0 auto 42px;
+
+  text-align: center;
+}
+
+.amlp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+
+  color: #9a7237;
+}
+
+.amlp-kicker i {
+  display: inline-block;
+
+  width: 24px;
+  height: 1px;
+
+  background: currentColor;
+}
+
+.amlp-section h2,
+.amlp-cta h2 {
+  margin-top: 17px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(32px, 3.6vw, 48px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.amlp-section h2 em {
+  font-style: normal;
+  color: #a97c38;
+}
+
+.amlp-section-heading > p {
+  max-width: 600px;
+
+  margin: 16px auto 0;
+
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* ==========================================
+   FEATURES
+========================================== */
+
+.amlp-features {
+  padding-top: 45px;
+}
+
+.amlp-feature-tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  margin-bottom: 35px;
+}
+
+.amlp-feature-tabs button {
+  padding: 10px 20px;
+
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  background: transparent;
+  color: #737a7d;
+
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.amlp-feature-tabs button.is-active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fffaf1;
+}
+
+.amlp-feature-tabs button:not(.is-active):hover {
+  background: #efe7d8;
+}
+
+.amlp-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 18px;
+}
+
+.amlp-feature-card {
+  position: relative;
+  overflow: hidden;
+
+  padding: 30px;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  background: #fffdf9;
+
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.amlp-feature-card:hover {
+  transform: translateY(-4px);
+  border-color: #d4af63;
+
+  box-shadow: 0 12px 30px rgba(29, 43, 52, 0.06);
+}
+
+.amlp-feature-icon {
+  display: grid;
+  place-items: center;
+
+  width: 52px;
+  height: 52px;
+
+  margin-bottom: 24px;
+
+  border: 1px solid #e7d8bd;
+  border-radius: 8px;
+
+  background: #f5ecdc;
+  color: #a47a3c;
+}
+
+.amlp-feature-card h3 {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--navy);
+}
+
+.amlp-feature-card p {
+  margin-top: 12px;
+
+  font-size: 13px;
+  line-height: 1.8;
+  color: #737a7d;
+}
+
+.amlp-card-line {
+  display: block;
+
+  width: 28px;
+  height: 2px;
+
+  margin-top: 25px;
+  background: #d4af63;
+
+  transition: width 0.3s;
+}
+
+.amlp-feature-card:hover .amlp-card-line {
+  width: 55px;
+}
+
+/* ==========================================
+   MODULES
+========================================== */
+
+.amlp-modules {
+  position: relative;
+  isolation: isolate;
+
+  overflow: hidden;
+
+  background: linear-gradient(130deg, #0c1e2c, #172f3e);
+
+  color: #fffaf1;
+}
+
+.amlp-module-watermark {
+  position: absolute;
+  z-index: -1;
+
+  top: 35%;
+  left: -3%;
+
+  font-size: 20vw;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+
+  color: rgba(212, 175, 99, 0.06);
+
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.amlp-modules .amlp-kicker {
+  color: #d4af63;
+}
+
+.amlp-modules h2 em {
+  color: #dfbb79;
+}
+
+.amlp-modules .amlp-section-heading > p {
+  color: #b4c3cc;
+}
+
+.amlp-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  gap: 16px;
+}
+
+.amlp-role-card {
+  padding: 28px 20px;
+
+  border: 1px solid rgba(212, 175, 99, 0.2);
+
+  border-radius: 8px;
+
+  background: rgba(255, 255, 255, 0.025);
+
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.amlp-role-card:hover {
+  background: rgba(212, 175, 99, 0.07);
+  border-color: rgba(212, 175, 99, 0.6);
+}
+
+.amlp-role-card > svg {
+  color: #d9b36e;
+}
+
+.amlp-role-card h3 {
+  margin-top: 20px;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.amlp-role-card p {
+  margin-top: 8px;
+
+  color: #acbcc7;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.amlp-module-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  margin-top: 30px;
+
+  font-size: 11px;
+  line-height: 1.7;
+  color: #b9c5cd;
+}
+
+.amlp-module-note svg {
+  flex-shrink: 0;
+  color: var(--gold);
+}
+
+/* ==========================================
+   WORKFLOW
+========================================== */
+
+.amlp-step-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+
+  gap: 15px;
+}
+
+.amlp-step {
+  position: relative;
+
+  padding: 24px 20px;
+
+  background: #fffdf9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.amlp-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 24px;
+}
+
+.amlp-step-icon {
+  display: grid;
+  place-items: center;
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 7px;
+
+  color: #a67a39;
+  background: #f2e8d7;
+}
+
+.amlp-step-number {
+  font-family: Georgia, serif;
+  font-size: 30px;
+  color: #c5ae85;
+}
+
+.amlp-step h3 {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.amlp-step p {
+  margin-top: 10px;
+
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.amlp-workflow-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  margin-top: 30px;
+  padding: 17px;
+
+  border-top: 1px solid var(--border);
+
+  color: #81735d;
+}
+
+.amlp-workflow-note svg {
+  flex-shrink: 0;
+  color: #a67a39;
+}
+
+.amlp-workflow-note p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ==========================================
+   ABOUT SECTION
+========================================== */
+
+.amlp-about {
+  background: #f0eadf;
+}
+
+.amlp-about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+
+  gap: 85px;
+}
+
+.amlp-about-copy > p {
+  max-width: 470px;
+
+  margin-top: 22px;
+
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.amlp-insight-points {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  margin: 25px 0 30px;
+}
+
+.amlp-insight-points > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 13px;
+  color: #46545b;
+}
+
+.amlp-insight-points svg {
+  color: #a97c38;
+}
+
+/* ==========================================
+   LIVE INSIGHT CARD
+========================================== */
+
+.amlp-insight-card {
+  padding: 30px;
+
+  background: #fffdf8;
+
+  border: 1px solid #e0d6c5;
+  border-radius: 12px;
+
+  box-shadow: 0 15px 35px rgba(32, 44, 51, 0.06);
+}
+
+.amlp-insight-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding-bottom: 20px;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.amlp-insight-header > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.amlp-insight-header svg {
+  color: #a97c38;
+}
+
+.amlp-insight-header > small {
+  font-size: 10px;
+  color: #737a7d;
+}
+
+.amlp-insight-main {
+  padding: 30px 0;
+}
+
+.amlp-insight-main > small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.amlp-insight-main > strong {
+  display: block;
+
+  margin: 12px 0 20px;
+
+  font-family: Georgia, serif;
+  font-size: 64px;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.amlp-meter {
+  width: 100%;
+  height: 8px;
+
+  background: #eee7da;
+  border-radius: 20px;
+
+  overflow: hidden;
+}
+
+.amlp-meter > span {
+  display: block;
+  height: 100%;
+
+  background: linear-gradient(90deg, #9f6e2c, #e5c37d);
+
+  border-radius: inherit;
+  transition: width 0.6s;
+}
+
+.amlp-insight-main > p {
+  margin-top: 13px;
+
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.amlp-insight-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+
+.amlp-insight-bottom > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.amlp-insight-bottom > div + div {
+  border-left: 1px solid var(--border);
+}
+
+.amlp-insight-bottom svg {
+  color: #a97c38;
+}
+
+.amlp-insight-bottom strong {
+  font-family: Georgia, serif;
+  font-size: 28px;
+}
+
+.amlp-insight-bottom small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* ==========================================
+   FAQ
+========================================== */
+
+.amlp-faq-grid {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+
+  gap: 80px;
+}
+
+.amlp-faq-grid > div:first-child > p {
+  margin-top: 18px;
+
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.amlp-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  margin-top: 22px;
+
+  color: #94601e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.amlp-faq-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.amlp-faq-item > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  width: 100%;
+  padding: 20px 0;
+
+  border: 0;
+  background: transparent;
+
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+
+  cursor: pointer;
+}
+
+.amlp-faq-item svg {
+  flex-shrink: 0;
+  color: #a97c38;
+
+  transition: transform 0.25s;
+}
+
+.amlp-faq-item svg.is-open {
+  transform: rotate(180deg);
+}
+
+.amlp-faq-item p {
+  padding: 0 30px 20px 0;
+
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+/* ==========================================
+   CALL TO ACTION
+========================================== */
+
+.amlp-cta {
+  background: linear-gradient(115deg, #19313f, #0c1e2c);
+
+  padding: 65px 0;
+
+  color: #fffaf1;
+
+  border-bottom: 1px solid rgba(212, 175, 99, 0.18);
+}
+
+.amlp-cta-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 40px;
+}
+
+.amlp-cta .amlp-kicker {
+  color: #d4af63;
+}
+
+.amlp-cta h2 {
+  font-size: clamp(30px, 3vw, 42px);
+}
+
+.amlp-cta p {
+  margin-top: 15px;
+
+  color: #b8c5ce;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.amlp-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.amlp-footer {
+  padding-top: 60px;
+  background: #091925;
+
+  color: #a7b5bf;
+}
+
+.amlp-footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.7fr 0.9fr 1.1fr;
+
+  gap: 45px;
+  padding-bottom: 45px;
+}
+
+.amlp-footer-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: 12px;
+}
+
+.amlp-footer-grid h3 {
+  margin-bottom: 7px;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: #eee4d3;
+}
+
+.amlp-footer-grid p {
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.amlp-footer-grid > div > a:not(.amlp-brand) {
+  font-size: 12px;
+  color: #a7b5bf;
+}
+
+.amlp-footer-grid > div > a:hover {
+  color: #d4af63;
+}
+
+.amlp-footer-brand > p {
+  max-width: 280px;
+  margin-top: 7px;
+}
+
+.amlp-footer-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+  padding: 23px 0;
+
+  border-top: 1px solid rgba(212, 175, 99, 0.15);
+
+  font-size: 10px;
+}
+
+.amlp-footer-end > span:last-child {
+  color: #c1a477;
+  letter-spacing: 0.12em;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.amlp-site a:focus-visible,
+.amlp-site button:focus-visible {
+  outline: 2px solid #c89b4c;
+  outline-offset: 5px;
+}
+
+/* ==========================================
+   LAPTOP
+========================================== */
+
+@media (max-width: 1200px) {
+  .amlp-container {
+    width: calc(100% - 64px);
+  }
+
+  .amlp-nav {
+    gap: 18px;
+  }
+
+  .amlp-brand strong {
+    font-size: 21px;
+  }
+
+  .amlp-brand small {
+    font-size: 7px;
+  }
+
+  .amlp-brand-logo {
+    width: 43px;
+    height: 43px;
+  }
+
+  .amlp-header-inner {
+    gap: 18px;
+  }
+
+  .amlp-header-actions .amlp-button {
+    padding-inline: 17px;
+  }
+
+  .amlp-hero,
+  .amlp-hero-inner {
+    min-height: 610px;
+  }
+
+  .amlp-hero h1 {
+    font-size: clamp(45px, 5.3vw, 68px);
+  }
+
+  .amlp-about-grid {
+    gap: 45px;
+  }
+
+  .amlp-step {
+    padding: 20px 15px;
+  }
+
+  .amlp-metric {
+    padding: 17px;
+    gap: 12px;
+  }
+
+  .amlp-metric-icon {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 1000px) {
+  .amlp-header-inner {
+    min-height: 75px;
+  }
+
+  .amlp-header-actions {
+    display: none;
+  }
+
+  .amlp-menu-toggle {
+    display: grid;
+    place-items: center;
+
+    width: 42px;
+    height: 42px;
+
+    border: 1px solid rgba(212, 175, 99, 0.3);
+
+    border-radius: 7px;
+
+    background: transparent;
+    color: #e4c78e;
+
+    cursor: pointer;
+  }
+
+  .amlp-nav {
+    display: none;
+
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+
+    padding: 15px 30px 25px;
+
+    background: #0c1e2c;
+
+    border-bottom: 1px solid rgba(212, 175, 99, 0.25);
+  }
+
+  .amlp-nav--open {
+    display: flex;
+  }
+
+  .amlp-nav > a {
+    padding: 15px 0;
+    font-size: 14px;
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .amlp-nav > a::after {
+    display: none;
+  }
+
+  .amlp-mobile-actions {
+    display: flex;
+    gap: 12px;
+
+    margin-top: 20px;
+  }
+
+  .amlp-mobile-actions > a {
+    flex: 1;
+  }
+
+  .amlp-hero-copy {
+    width: 62%;
+  }
+
+  .amlp-artwork {
+    left: 43%;
+  }
+
+  .amlp-architecture {
+    width: 120%;
+    right: -12%;
+  }
+
+  .amlp-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .amlp-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .amlp-role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .amlp-step-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .amlp-section {
+    padding: 70px 0;
+  }
+
+  .amlp-features {
+    padding-top: 30px;
+  }
+
+  .amlp-faq-grid {
+    gap: 40px;
+  }
+
+  .amlp-cta-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 25px;
+  }
+
+  .amlp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 650px) {
+  .amlp-container {
+    width: calc(100% - 36px);
+  }
+
+  .amlp-header-inner {
+    min-height: 70px;
+  }
+
+  .amlp-brand-logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .amlp-brand strong {
+    font-size: 21px;
+  }
+
+  .amlp-brand small {
+    font-size: 7px;
+  }
+
+  .amlp-hero {
+    min-height: auto;
+  }
+
+  .amlp-hero-inner {
+    min-height: auto;
+
+    padding-top: 48px;
+    padding-bottom: 285px;
+
+    align-items: flex-start;
+  }
+
+  .amlp-hero-copy {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .amlp-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+
+  .amlp-hero-line {
+    margin: 20px 0;
+  }
+
+  .amlp-hero h1 {
+    font-size: clamp(44px, 10.5vw, 65px);
+    line-height: 1.05;
+  }
+
+  .amlp-hero-copy > p {
+    font-size: 13px;
+    margin-top: 20px;
+  }
+
+  .amlp-hero-actions {
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .amlp-hero-actions > a {
+    flex: 1;
+    min-width: 135px;
+  }
+
+  .amlp-button--large {
+    padding-inline: 16px;
+    min-height: 48px;
+    font-size: 12px;
+  }
+
+  .amlp-trust {
+    gap: 13px;
+    margin-top: 24px;
+  }
+
+  .amlp-trust > span {
+    font-size: 9px;
+    gap: 5px;
+  }
+
+  .amlp-trust svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .amlp-connection {
+    margin-top: 20px;
+  }
+
+  /* Mobile animated artwork */
+
+  .amlp-artwork {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    height: 300px;
+
+    mask-image: linear-gradient(180deg, transparent, #000 18%, #000 100%);
+  }
+
+  .amlp-marquee-group > span {
+    font-size: 80px;
+    padding-right: 28px;
+  }
+
+  .amlp-marquee--one {
+    top: 0;
+    opacity: 0.42;
+  }
+
+  .amlp-marquee--two {
+    top: 29%;
+  }
+
+  .amlp-marquee--three {
+    top: 58%;
+  }
+
+  .amlp-architecture {
+    width: 90%;
+    max-width: 420px;
+
+    right: 0;
+    bottom: 5%;
+
+    opacity: 0.55;
+  }
+
+  .amlp-art-caption {
+    display: none;
+  }
+
+  .amlp-wave {
+    height: 65px;
+  }
+
+  /* Mobile metrics */
+
+  .amlp-metric-grid {
+    gap: 10px;
+    transform: translateY(-10px);
+  }
+
+  .amlp-metric {
+    min-height: 90px;
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .amlp-metric-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .amlp-metric-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .amlp-metric strong {
+    font-size: 24px;
+  }
+
+  .amlp-metric small {
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  /* Mobile sections */
+
+  .amlp-section {
+    padding: 55px 0;
+  }
+
+  .amlp-features {
+    padding-top: 20px;
+  }
+
+  .amlp-section-heading {
+    margin-bottom: 30px;
+  }
+
+  .amlp-section h2 {
+    font-size: 34px;
+  }
+
+  .amlp-section-heading > p {
+    font-size: 13px;
+  }
+
+  .amlp-kicker {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+
+  .amlp-feature-tabs {
+    gap: 4px;
+    margin-bottom: 25px;
+  }
+
+  .amlp-feature-tabs button {
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+
+  .amlp-feature-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .amlp-feature-card {
+    padding: 24px;
+  }
+
+  .amlp-feature-icon {
+    margin-bottom: 18px;
+  }
+
+  .amlp-role-grid {
+    gap: 10px;
+  }
+
+  .amlp-role-card {
+    padding: 20px 14px;
+  }
+
+  .amlp-role-card h3 {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .amlp-role-card p {
+    font-size: 11px;
+  }
+
+  .amlp-module-note {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .amlp-step-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .amlp-step {
+    padding: 22px;
+  }
+
+  .amlp-step-top {
+    margin-bottom: 17px;
+  }
+
+  .amlp-about-grid,
+  .amlp-faq-grid {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .amlp-insight-card {
+    padding: 23px;
+  }
+
+  .amlp-insight-main > strong {
+    font-size: 54px;
+  }
+
+  .amlp-faq-item > button {
+    font-size: 13px;
+  }
+
+  .amlp-cta {
+    padding: 45px 0;
+  }
+
+  .amlp-cta-actions {
+    width: 100%;
+  }
+
+  .amlp-cta-actions > a {
+    flex: 1;
+  }
+
+  .amlp-footer {
+    padding-top: 40px;
+  }
+
+  .amlp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 30px 20px;
+  }
+
+  .amlp-footer-brand {
+    grid-column: 1 / -1;
+  }
+
+  .amlp-footer-grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .amlp-footer-end {
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 12px;
+    font-size: 9px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 360px) {
+  .amlp-container {
+    width: calc(100% - 26px);
+  }
+
+  .amlp-hero h1 {
+    font-size: 40px;
+  }
+
+  .amlp-brand strong {
+    font-size: 19px;
+  }
+
+  .amlp-brand small {
+    font-size: 6px;
+  }
+
+  .amlp-metric {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .amlp-metric-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .amlp-trust {
+    gap: 9px;
+  }
+}
+
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .amlp-marquee-track {
+    animation: none;
+    will-change: auto;
+  }
+
+  .amlp-site *,
+  .amlp-site *::before,
+  .amlp-site *::after {
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+/* ==========================================
+   ABOUT PROJECT — MENTOR AND TEAM
+========================================== */
+.amlp-project {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 90px 0 65px;
+  background:
+    radial-gradient(ellipse at 50% 30%, #fffdf8, transparent 70%),
+    linear-gradient(135deg, #faf7f0, #f2e9da, #faf7f0);
+  border-block: 1px solid #e5d7bf;
+}
+.amlp-project-inner {
+  position: relative;
+  z-index: 2;
+}
+.amlp-project-architecture {
+  position: absolute;
+  top: 50px;
+  width: 420px;
+  height: 430px;
+  opacity: 0.23;
+  pointer-events: none;
+  z-index: -1;
+}
+.amlp-project-architecture--left {
+  left: -180px;
+}
+.amlp-project-architecture--right {
+  right: -180px;
+  transform: scaleX(-1);
+}
+.amlp-project-architecture .amlp-architecture {
+  width: 100%;
+  max-width: none;
+  bottom: 0;
+  right: 0;
+  color: #b68b46;
+  opacity: 1;
+}
+.amlp-project-watermark {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  font-size: clamp(100px, 19vw, 300px);
+  font-weight: 900;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+  color: rgba(173, 127, 57, 0.035);
+  pointer-events: none;
+  user-select: none;
+  z-index: -1;
+}
+.amlp-project-heading {
+  max-width: 800px;
+  margin: 0 auto 42px;
+  text-align: center;
+}
+.amlp-project-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  color: #94601e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+.amlp-project-kicker i {
+  width: 55px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #bd914d);
+}
+.amlp-project-kicker i:last-child {
+  transform: rotate(180deg);
+}
+.amlp-project-heading h2 {
+  margin-top: 18px;
+  font-size: clamp(36px, 4.5vw, 62px);
+  color: #0c1e2c;
+}
+.amlp-project-heading h2 em {
+  color: #94601e;
+  background: linear-gradient(110deg, #80521b, #bc9148, #916021);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.amlp-project-heading > p {
+  max-width: 690px;
+  margin: 16px auto 0;
+  color: #59646a;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.amlp-mentor-wrapper {
+  width: min(800px, 100%);
+  margin: 0 auto;
+}
+
+.amlp-project-card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  padding: 32px;
+  border: 1px solid #c59b55;
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      ellipse at top right,
+      rgba(212, 175, 99, 0.08),
+      transparent 55%
+    ),
+    linear-gradient(135deg, #0c1e2c, #132e3e);
+  color: #fffaf1;
+  box-shadow: 0 12px 35px rgba(12, 30, 44, 0.1);
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+.amlp-project-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 15%;
+  right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f6dfaa, transparent);
+  pointer-events: none;
+}
+.amlp-project-card::after {
+  content: "";
+  position: absolute;
+  right: -100px;
+  bottom: -150px;
+  width: 280px;
+  height: 280px;
+  border: 1px solid rgba(212, 175, 99, 0.13);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 25px rgba(212, 175, 99, 0.025),
+    0 0 0 50px rgba(212, 175, 99, 0.02);
+  pointer-events: none;
+  z-index: -1;
+}
+.amlp-project-card:hover {
+  transform: translateY(-4px);
+  border-color: #e7c47e;
+  box-shadow: 0 20px 45px rgba(12, 30, 44, 0.17);
+}
+.amlp-project-card-top {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+.amlp-profile-photo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 132px;
+  height: 132px;
+  padding: 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #9c6d2c, #f8dfa1, #d4af63, #9c6d2c);
+  box-shadow:
+    0 0 0 6px rgba(212, 175, 99, 0.06),
+    0 8px 25px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+.amlp-profile-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 25%;
+  background: #e7e4dd;
+}
+.amlp-profile-initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #193343;
+  color: #e7c47e;
+  font-family: Georgia, serif;
+  font-size: 36px;
+}
+.amlp-profile-info {
+  flex: 1;
+  min-width: 0;
+}
+.amlp-profile-role {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #e4c17b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.amlp-profile-role svg {
+  flex-shrink: 0;
+}
+.amlp-profile-info h3 {
+  margin-top: 11px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(24px, 2.5vw, 35px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #fffaf1;
+}
+.amlp-profile-info .amlp-profile-designation {
+  margin-top: 8px;
+  color: #e0c18a;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.amlp-profile-info .amlp-profile-university {
+  margin-top: 8px;
+  color: #b7c6d0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.amlp-project-card .amlp-profile-description {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(212, 175, 99, 0.22);
+  font-size: 13px;
+  line-height: 1.85;
+  color: #c2cdd5;
+}
+.amlp-project-card--mentor {
+  padding: 35px 45px;
+}
+.amlp-project-card--mentor .amlp-project-card-top {
+  justify-content: center;
+  gap: 35px;
+}
+.amlp-project-card--mentor .amlp-profile-photo {
+  width: 145px;
+  height: 145px;
+}
+.amlp-project-card--mentor .amlp-profile-info {
+  flex: initial;
+  padding-left: 35px;
+  border-left: 1px solid rgba(212, 175, 99, 0.3);
+}
+.amlp-project-card--mentor .amlp-profile-info h3 {
+  font-size: clamp(28px, 3.2vw, 42px);
+}
+.amlp-project-card--mentor .amlp-profile-designation {
+  font-size: 16px;
+}
+.amlp-project .amlp-team-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin: 38px 0 22px;
+  color: #94601e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+.amlp-team-heading > span {
+  width: 45px;
+  height: 1px;
+  background: #c6a46e;
+}
+.amlp-project-team {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.amlp-project-team > .amlp-project-card {
+  height: 100%;
+}
+
+.amlp-project-contact {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr 1.3fr;
+  align-items: center;
+  gap: 20px;
+  margin-top: 30px;
+  padding: 25px;
+  background: rgba(255, 253, 248, 0.8);
+  border: 1px solid #d4bb90;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(12, 30, 44, 0.035);
+}
+.amlp-contact-intro {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.amlp-contact-main-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  background: #f0e4ce;
+  color: #94601e;
+  border: 1px solid #e2ccaa;
+  border-radius: 10px;
+}
+.amlp-contact-intro h3 {
+  color: #0c1e2c;
+  font-size: 16px;
+  font-weight: 700;
+}
+.amlp-contact-intro p {
+  margin-top: 6px;
+  color: #59646a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.amlp-contact-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0 10px 20px;
+  border-left: 1px solid #e1d5c1;
+  color: #0c1e2c;
+  transition: color 0.2s ease;
+}
+.amlp-contact-link > div {
+  flex: 1;
+  min-width: 0;
+}
+.amlp-contact-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #f7edd9, #e8d2aa);
+  color: #916329;
+  border: 1px solid #d8ba87;
+  border-radius: 8px;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.amlp-contact-link small {
+  display: block;
+  margin-bottom: 6px;
+  color: #94601e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+.amlp-contact-link strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.amlp-contact-arrow {
+  flex-shrink: 0;
+  color: #94601e;
+  transition: transform 0.2s;
+}
+.amlp-contact-link:hover {
+  color: #94601e;
+}
+.amlp-contact-link:hover .amlp-contact-icon {
+  background: #0c1e2c;
+  color: #e7c47e;
+}
+.amlp-contact-link:hover .amlp-contact-arrow {
+  transform: translate(2px, -2px);
+}
+.amlp-project-affiliation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 35px;
+  text-align: center;
+}
+.amlp-project-affiliation > svg {
+  flex-shrink: 0;
+  color: #94601e;
+}
+.amlp-project-affiliation h3 {
+  color: #0c1e2c;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.amlp-project-affiliation p {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #59646a;
+}
+.amlp-affiliation-line {
+  flex: 1;
+  max-width: 220px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b88e4b);
+}
+.amlp-affiliation-line:last-child {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 1200px) {
+  .amlp-project-card {
+    padding: 27px;
+  }
+  .amlp-project-card-top {
+    gap: 20px;
+  }
+  .amlp-profile-photo {
+    width: 112px;
+    height: 112px;
+  }
+  .amlp-project-contact {
+    gap: 15px;
+    padding: 20px;
+  }
+  .amlp-contact-link {
+    padding-left: 15px;
+  }
+  .amlp-contact-link strong {
+    font-size: 12px;
+  }
+  .amlp-contact-arrow {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .amlp-project {
+    padding: 70px 0 50px;
+  }
+  .amlp-project-card {
+    padding: 25px;
+  }
+  .amlp-project-team .amlp-project-card-top {
+    flex-direction: column;
+    text-align: center;
+  }
+  .amlp-project-team .amlp-profile-role {
+    justify-content: center;
+  }
+  .amlp-project-team .amlp-profile-description {
+    text-align: center;
+  }
+  .amlp-project-contact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .amlp-contact-intro {
+    grid-column: 1/-1;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e1d5c1;
+  }
+  .amlp-contact-link {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .amlp-contact-link:last-child {
+    padding-left: 18px;
+    border-left: 1px solid #e1d5c1;
+  }
+}
+@media (max-width: 650px) {
+  .amlp-project {
+    padding: 55px 0 40px;
+  }
+  .amlp-project-heading {
+    margin-bottom: 30px;
+  }
+  .amlp-project-heading h2 {
+    font-size: 37px;
+  }
+  .amlp-project-heading > p {
+    font-size: 13px;
+  }
+  .amlp-project-kicker {
+    font-size: 9px;
+    gap: 9px;
+  }
+  .amlp-project-kicker i {
+    width: 25px;
+  }
+  .amlp-project-architecture {
+    width: 300px;
+    height: 300px;
+    opacity: 0.16;
+  }
+  .amlp-project-card--mentor {
+    padding: 30px 20px;
+  }
+  .amlp-project-card--mentor .amlp-project-card-top {
+    flex-direction: column;
+    gap: 22px;
+    text-align: center;
+  }
+  .amlp-project-card--mentor .amlp-profile-photo {
+    width: 125px;
+    height: 125px;
+  }
+  .amlp-project-card--mentor .amlp-profile-info {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .amlp-project-card--mentor .amlp-profile-role {
+    justify-content: center;
+  }
+  .amlp-project-card--mentor .amlp-profile-info h3 {
+    font-size: 30px;
+  }
+  .amlp-project-team {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .amlp-project-team .amlp-project-card {
+    padding: 23px;
+  }
+  .amlp-project-team .amlp-project-card-top {
+    flex-direction: row;
+    text-align: left;
+    gap: 17px;
+  }
+  .amlp-project-team .amlp-profile-role {
+    justify-content: flex-start;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .amlp-project-team .amlp-profile-description {
+    text-align: left;
+  }
+  .amlp-profile-photo {
+    width: 95px;
+    height: 95px;
+    padding: 3px;
+  }
+  .amlp-profile-info h3 {
+    font-size: 25px;
+  }
+  .amlp-profile-info .amlp-profile-designation {
+    font-size: 13px;
+  }
+  .amlp-profile-info .amlp-profile-university {
+    font-size: 11px;
+  }
+  .amlp-project-card .amlp-profile-description {
+    margin-top: 20px;
+    padding-top: 16px;
+    font-size: 12px;
+  }
+  .amlp-project-contact {
+    grid-template-columns: 1fr;
+    padding: 20px;
+    gap: 15px;
+  }
+  .amlp-contact-intro {
+    grid-column: auto;
+  }
+  .amlp-contact-link {
+    padding: 10px 0;
+  }
+  .amlp-contact-link:last-child {
+    padding: 15px 0 0;
+    border-left: 0;
+    border-top: 1px solid #e1d5c1;
+  }
+  .amlp-contact-link strong {
+    font-size: 13px;
+  }
+  .amlp-contact-arrow {
+    display: block;
+  }
+  .amlp-project-affiliation {
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 28px;
+  }
+  .amlp-affiliation-line {
+    display: none;
+  }
+  .amlp-project-affiliation h3 {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .amlp-project-team .amlp-project-card-top {
+    flex-direction: column;
+    text-align: center;
+  }
+  .amlp-project-team .amlp-profile-role {
+    justify-content: center;
+  }
+  .amlp-project-heading h2 {
+    font-size: 32px;
+  }
+  .amlp-contact-link strong {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amlp-project-card,
+  .amlp-contact-link,
+  .amlp-contact-icon,
+  .amlp-contact-arrow {
+    transition: none;
+  }
+  .amlp-project-card:hover,
+  .amlp-contact-link:hover .amlp-contact-arrow {
+    transform: none;
+  }
+}
