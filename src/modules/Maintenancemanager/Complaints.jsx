@@ -351,27 +351,60 @@ function Empty({ text }) {
 // MAIN COMPONENT
 // =====================================================
 
+function materialApprovalRows(items, values) {
+  if (!items?.length) return null;
+  const rows = [];
+  for (const item of items) {
+    const raw = String(values[item._id] ?? "").trim();
+    const qty = Number(raw);
+    if (
+      !item._id ||
+      !/^(?:[0-9]+(?:[.][0-9]{0,3})?|[.][0-9]{1,3})$/.test(raw) ||
+      !(qty >= 0.01 && qty <= Math.min(Number(item.quantity), 1000000))
+    )
+      return null;
+    rows.push({ materialId: item._id, approvedQuantity: qty });
+  }
+  return rows;
+}
+
 function MaterialDecision({ request, working, onDecision }) {
   const dialog = useRef(null);
   const [approve, setApprove] = useState(true);
   const [reason, setReason] = useState("");
+  const [values, setValues] = useState({});
+  const rows = materialApprovalRows(request.materials, values);
+  function resetQuantities() {
+    setValues(
+      Object.fromEntries(
+        request.materials.map((m) => [m._id, String(m.quantity)]),
+      ),
+    );
+  }
   const titleId = "material-review-" + request._id;
 
   function openDecision(value) {
     if (working || dialog.current.open) return;
+    resetQuantities();
     setApprove(value);
     setReason("");
     dialog.current.showModal();
   }
 
-  const valid =
-    approve || (reason.trim().length >= 5 && reason.trim().length <= 1000);
+  const valid = approve
+    ? Boolean(rows)
+    : reason.trim().length >= 5 && reason.trim().length <= 1000;
 
   function submit(event) {
     event.preventDefault();
     if (working || !valid || !dialog.current.open) return;
     dialog.current.close();
-    onDecision(request, approve, approve ? "" : reason.trim());
+    onDecision(
+      request,
+      approve,
+      approve ? "" : reason.trim(),
+      approve ? rows : null,
+    );
   }
 
   return (
@@ -382,7 +415,7 @@ function MaterialDecision({ request, working, onDecision }) {
         onClick={() => openDecision(true)}
         className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
       >
-        Approve &amp; Send to Store
+        Review &amp; Approve
       </button>
       <button
         type="button"
@@ -399,7 +432,7 @@ function MaterialDecision({ request, working, onDecision }) {
           position: "fixed",
           inset: 0,
           margin: "auto",
-          width: "min(410px, 92vw)",
+          width: "min(470px, 92vw)",
           maxHeight: "90dvh",
         }}
         className="overflow-y-auto rounded-2xl border-0 bg-white p-0 text-left text-slate-900 shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm"
@@ -420,31 +453,68 @@ function MaterialDecision({ request, working, onDecision }) {
             </span>
             <div className="min-w-0">
               <h2 id={titleId} className="text-lg font-bold text-[#001B54]">
-                {approve ? "Send to Store?" : "Reject request?"}
+                {approve ? "Review quantities" : "Reject request?"}
               </h2>
               <p className="break-all text-xs text-slate-500">
                 {request.requestId}
               </p>
             </div>
           </div>
-          <ul className="max-h-40 divide-y overflow-y-auto rounded-xl bg-slate-50 px-3">
+          <ul className="max-h-[42dvh] divide-y divide-slate-200 overflow-y-auto rounded-xl bg-slate-50 px-3">
             {request.materials.map((m, i) => (
               <li
                 key={m._id || i}
-                className="flex justify-between gap-3 py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
               >
-                <span className="min-w-0 break-words">{m.itemName}</span>
-                <strong className="shrink-0">
-                  {m.quantity} {m.unit}
-                </strong>
+                <div className="min-w-0 flex-1">
+                  <strong className="break-words">{m.itemName}</strong>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Requested: {m.quantity} {m.unit}
+                  </p>
+                </div>
+                {approve && (
+                  <label className="block text-xs font-semibold text-[#001B54]">
+                    Approve ({m.unit})
+                    <input
+                      type="number"
+                      required
+                      min="0.01"
+                      step="0.001"
+                      max={m.quantity}
+                      inputMode="decimal"
+                      aria-label={"Approve quantity for " + m.itemName}
+                      className="mt-1 block w-28 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100 invalid:border-red-500"
+                      value={values[m._id] ?? ""}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setValues((prev) => ({ ...prev, [m._id]: next }));
+                      }}
+                    />
+                  </label>
+                )}
               </li>
             ))}
           </ul>
           {approve ? (
-            <p className="text-sm text-slate-600">
-              Approve all listed quantities and forward this request to the
-              Store Manager?
-            </p>
+            <div className="space-y-2 text-sm">
+              <p className="text-slate-600">
+                Only the approved quantities will be sent to Store. The original
+                request stays in history.
+              </p>
+              {!valid && (
+                <p role="alert" className="text-red-700">
+                  Enter 0.01 up to the requested quantity, with at most 3
+                  decimal places.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={resetQuantities}
+                className="font-semibold text-blue-800 underline"
+              >
+                Reset to requested quantities
+              </button>
+            </div>
           ) : (
             <label className="block text-sm font-semibold">
               Rejection reason
@@ -832,13 +902,18 @@ export default function Complaints() {
     (r) => r.managerApprovalStatus !== "REJECTED" && r.status !== "REJECTED",
   );
 
-  async function decideMaterial(r, approve, remarks = "") {
+  async function decideMaterial(r, approve, remarks = "", materials = null) {
     if (
       working ||
       reviewLock.current ||
       !reviewReady ||
       r.requestSource !== "TECHNICIAN" ||
       r.managerApprovalStatus !== "PENDING"
+    )
+      return;
+    if (
+      approve &&
+      (!materials?.length || materials.length !== r.materials.length)
     )
       return;
     if (!approve && (remarks.trim().length < 5 || remarks.length > 1000))
@@ -849,7 +924,7 @@ export default function Complaints() {
       const action = approve ? "manager-approve" : "manager-reject";
       const { data } = await api.put(
         "/maintenance/material-requests/" + r._id + "/" + action,
-        { remarks },
+        approve ? { materials, remarks } : { remarks },
       );
       if (!data?.success)
         throw new Error(data?.message || "Could not save decision");
@@ -2409,6 +2484,13 @@ export default function Complaints() {
                             Requested: {m.quantity} {m.unit}
                           </p>
 
+                          {r.requestSource === "TECHNICIAN" &&
+                            r.managerApprovalStatus === "APPROVED" && (
+                              <p className="font-semibold text-emerald-800">
+                                Maintenance approved:{" "}
+                                {m.managerApprovedQuantity} {m.unit}
+                              </p>
+                            )}
                           {r.managerApprovalStatus === "APPROVED" && (
                             <p>Store status: {readable(m.status)}</p>
                           )}
