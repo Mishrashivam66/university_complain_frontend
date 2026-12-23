@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import { useRealtime } from "../../context/RealtimeProvider";
-
+import AssignedTeamEditor from "./AssignedTeamEditor";
 // =====================================================
 // AMI MAINT. — UNIFIED COMPLAINT OPERATIONS
 // SINGLE AND MULTIPLE TECHNICIAN ASSIGNMENT
@@ -1878,7 +1878,17 @@ export default function Complaints() {
                         Assigned Team · {teamWithDetails.length || 1}{" "}
                         Technician(s)
                       </p>
+                      {/* MANAGE EXISTING ASSIGNED TECHNICIAN TEAM */}
 
+                      {isAssigned(selected) &&
+                        upper(selected.status) === "ASSIGNED" && (
+                          <AssignedTeamEditor
+                            key={selected._id}
+                            complaint={selected}
+                            workers={workers}
+                            onSaved={() => fetchAll()}
+                          />
+                        )}
                       {teamWithDetails.map((w, index) => (
                         <div
                           key={idOf(w)}
