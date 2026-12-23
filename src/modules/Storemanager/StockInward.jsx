@@ -979,6 +979,11 @@ export default function StockInward({ onBack }) {
   // SUBMIT STOCK INWARD
   // ========================================
 
+  const grnOptional =
+    mode === "manual" &&
+    rows.length > 0 &&
+    rows.every((row) => row.itemType === "existing");
+
   const submit = async (event) => {
     event.preventDefault();
 
@@ -988,15 +993,19 @@ export default function StockInward({ onBack }) {
 
     if (
       !clean(details.billNo) ||
-      !clean(details.grnNo) ||
       !clean(details.vendorName) ||
       !details.receiptDate
     ) {
+      notify("Enter Bill Number, Vendor Name and Receipt Date.", "error");
+
+      return;
+    }
+
+    if (!grnOptional && !clean(details.grnNo)) {
       notify(
-        "Enter Bill Number, GRN Number, Vendor Name and Receipt Date.",
+        "GRN Number is required for new items and Excel imports.",
         "error",
       );
-
       return;
     }
 
@@ -1055,7 +1064,7 @@ export default function StockInward({ onBack }) {
             return {
               itemCode,
               quantity,
-              existingOnly: false,
+              existingOnly: true,
             };
           }
 
@@ -1294,7 +1303,9 @@ export default function StockInward({ onBack }) {
                 {
                   key: "grnNo",
                   label: "GRN / Receipt Note Number",
-                  placeholder: "GRN-001",
+                  placeholder: grnOptional
+                    ? "Leave blank for an automatic reference"
+                    : "GRN-001",
                 },
                 {
                   key: "vendorName",
@@ -1303,7 +1314,12 @@ export default function StockInward({ onBack }) {
                 },
               ].map((field) => (
                 <label key={field.key}>
-                  <span className={labelClass}>{field.label} *</span>
+                  <span className={labelClass}>
+                    {field.label}
+                    {field.key === "grnNo" && grnOptional
+                      ? " (Optional)"
+                      : " *"}
+                  </span>
 
                   <input
                     type="text"
