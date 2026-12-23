@@ -1881,7 +1881,12 @@ export default function Complaints() {
                       {/* MANAGE EXISTING ASSIGNED TECHNICIAN TEAM */}
 
                       {isAssigned(selected) &&
-                        upper(selected.status) === "ASSIGNED" && (
+                        [
+                          "ASSIGNED",
+                          "IN_PROGRESS",
+                          "WAITING_MATERIAL",
+                          "REOPENED",
+                        ].includes(upper(selected.status)) && (
                           <AssignedTeamEditor
                             key={selected._id}
                             complaint={selected}
@@ -1919,9 +1924,10 @@ export default function Complaints() {
                       )}
 
                       <p className="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-800">
-                        This is one shared complaint ID. Team-based My Jobs and
-                        individual Work Done backend must be completed before
-                        production use.
+                        All assigned Technicians work under the same complaint
+                        ID. The Maintenance Manager can add, remove or replace
+                        Technicians while the complaint is active. Existing work
+                        progress remains preserved.
                       </p>
                     </div>
                   ) : upper(selected.status) === "PENDING" ? (
