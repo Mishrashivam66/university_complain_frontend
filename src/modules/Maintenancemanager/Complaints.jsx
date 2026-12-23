@@ -652,7 +652,99 @@ export default function Complaints() {
 
   const selected = complaints.find((c) => idOf(c._id) === selectedId) || null;
 
-  const selectedRequests = requestsOf(requests, selected);
+  const [review, setReview] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const reviewLock = useRef(false);
+  const reviewId = drawerTab === "MATERIAL" ? selectedId : "";
+
+  useEffect(() => {
+    if (!reviewId) {
+      setReview(null);
+      return;
+    }
+    if (working) return;
+    let active = true;
+    async function load() {
+      try {
+        const { data } = await api.get(
+          "/maintenance/material-requests/complaint/" + reviewId,
+        );
+        if (!active) return;
+        if (!Array.isArray(data?.requests) || data.success === false)
+          throw new Error(data?.message || "Invalid material request response");
+        setReview({ id: reviewId, rows: data.requests });
+      } catch (err) {
+        if (active)
+          setReview({
+            id: reviewId,
+            error:
+              err.response?.data?.message ||
+              err.message ||
+              "Unable to load material requests",
+          });
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
+  }, [reviewId, refreshKey, retry, working]);
+
+  const currentReview = reviewId && review?.id === reviewId ? review : null;
+  const reviewReady = Array.isArray(currentReview?.rows);
+  const selectedRequests = currentReview?.rows || [];
+  const hasActiveRequest = selectedRequests.some(
+    (r) => r.managerApprovalStatus !== "REJECTED" && r.status !== "REJECTED",
+  );
+
+  async function decideMaterial(r, approve) {
+    if (
+      working ||
+      reviewLock.current ||
+      !reviewReady ||
+      r.requestSource !== "TECHNICIAN" ||
+      r.managerApprovalStatus !== "PENDING"
+    )
+      return;
+    let remarks = "";
+    if (approve) {
+      if (
+        !window.confirm(
+          "Approve all quantities for " + r.requestId + " and send to Store?",
+        )
+      )
+        return;
+    } else {
+      const input = window.prompt("Enter rejection reason (5–1000 characters)");
+      if (input === null) return;
+      remarks = input.trim();
+      if (remarks.length < 5 || remarks.length > 1000) {
+        toast.error("Rejection reason must contain 5–1000 characters.");
+        return;
+      }
+    }
+    reviewLock.current = true;
+    setWorking(true);
+    try {
+      const action = approve ? "manager-approve" : "manager-reject";
+      const { data } = await api.put(
+        "/maintenance/material-requests/" + r._id + "/" + action,
+        { remarks },
+      );
+      if (!data?.success)
+        throw new Error(data?.message || "Could not save decision");
+      toast.success(
+        approve ? "Approved and sent to Store" : "Request rejected",
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message);
+    } finally {
+      setReview(null);
+      reviewLock.current = false;
+      setWorking(false);
+      void fetchAll();
+    }
+  }
 
   const sortedReopens = useMemo(
     () =>
@@ -1032,7 +1124,7 @@ export default function Complaints() {
   async function saveMaterialDecision(decision) {
     if (!selected || working) return;
 
-    if (decision === "NOT_REQUIRED" && selectedRequests.length) {
+    if (decision === "NOT_REQUIRED" && hasActiveRequest) {
       toast.error("Material request already exists");
       return;
     }
@@ -1076,11 +1168,11 @@ export default function Complaints() {
   async function createMaterialRequest(event) {
     event.preventDefault();
 
-    if (!selected || working || !available.requests) {
+    if (!selected || working || !reviewReady) {
       return;
     }
 
-    if (selectedRequests.length) {
+    if (hasActiveRequest) {
       toast.error("Existing material request found");
       return;
     }
@@ -1129,6 +1221,7 @@ export default function Complaints() {
         reason: reason.trim(),
       });
 
+      setReview(null);
       toast.success("Request sent to Store Manager");
 
       setMaterials([newMaterial()]);
@@ -2131,44 +2224,31 @@ export default function Complaints() {
 
               {drawerTab === "MATERIAL" && (
                 <div className="space-y-4">
-                  {/* MATERIAL DECISION */}
-
-                  <div className="rounded-2xl bg-white p-5">
-                    <h3 className="text-sm font-black">Material Requirement</h3>
-
-                    <p className="mt-2 text-xs text-slate-500">
-                      Manager can decide before assigning Technicians.
-                    </p>
-
-                    <div className="mt-4 grid grid-cols-2 gap-2">
-                      <button
-                        className={PRIMARY}
-                        disabled={working || !available.requests}
-                        onClick={() => saveMaterialDecision("REQUIRED")}
-                      >
-                        <CheckCircle2 size={15} />
-                        YES
-                      </button>
-
-                      <button
-                        className={SECONDARY}
-                        disabled={
-                          working ||
-                          !available.requests ||
-                          !!selectedRequests.length
-                        }
-                        onClick={() => saveMaterialDecision("NOT_REQUIRED")}
-                      >
-                        NO
-                      </button>
-                    </div>
-
-                    <p className="mt-3 text-xs">
-                      Current:{" "}
-                      <b>{readable(selected.materialDecision || "NOT_SET")}</b>
-                    </p>
+                  <div className="flex items-center justify-between rounded-xl bg-white p-4">
+                    <h3 className="text-sm font-black">Material Requests</h3>
+                    <button
+                      type="button"
+                      disabled={working}
+                      className="text-sm font-bold text-blue-800"
+                      onClick={() => {
+                        setReview(null);
+                        setRetry((v) => v + 1);
+                      }}
+                    >
+                      {currentReview?.error ? "Retry" : "Refresh Requests"}
+                    </button>
                   </div>
-
+                  {!currentReview && (
+                    <p role="status">Loading material requests…</p>
+                  )}
+                  {currentReview?.error && (
+                    <p role="alert" className="text-red-700">
+                      {currentReview.error}
+                    </p>
+                  )}
+                  {reviewReady && selectedRequests.length === 0 && (
+                    <p>No requests found for this complaint.</p>
+                  )}
                   {/* EXISTING MATERIAL REQUESTS */}
 
                   {selectedRequests.map((r, index) => (
@@ -2181,10 +2261,20 @@ export default function Complaints() {
                           {r.requestId || "Material Request"}
                         </b>
 
-                        <StatusBadge status={r.status} />
+                        <span className="text-xs font-bold text-[#001B54]">
+                          {r.managerApprovalStatus === "PENDING"
+                            ? "Awaiting Maintenance approval"
+                            : r.managerApprovalStatus === "REJECTED"
+                              ? "Rejected by Maintenance"
+                              : r.status === "PENDING" &&
+                                  r.managerApprovalStatus === "APPROVED"
+                                ? "Pending at Store"
+                                : readable(r.status)}
+                        </span>
                       </div>
 
                       <p className="mt-1 text-xs text-slate-400">
+                        {r.requestedBy?.name || r.requestSource} ·{" "}
                         {dateIST(r.createdAt)}
                       </p>
 
@@ -2199,20 +2289,80 @@ export default function Complaints() {
                             Requested: {m.quantity} {m.unit}
                           </p>
 
-                          <p>Status: {readable(m.status)}</p>
+                          {r.managerApprovalStatus === "APPROVED" && (
+                            <p>Store status: {readable(m.status)}</p>
+                          )}
                         </div>
                       ))}
 
                       {r.reason && (
                         <p className="mt-3 text-xs">Reason: {r.reason}</p>
                       )}
+                      {r.managerRemarks && (
+                        <p className="mt-2 text-sm">{r.managerRemarks}</p>
+                      )}
+                      {r.requestSource === "TECHNICIAN" &&
+                        r.managerApprovalStatus === "PENDING" && (
+                          <div className="mt-4 flex flex-wrap gap-3">
+                            <button
+                              type="button"
+                              disabled={working}
+                              onClick={() => decideMaterial(r, true)}
+                              className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+                            >
+                              Approve &amp; Send to Store
+                            </button>
+                            <button
+                              type="button"
+                              disabled={working}
+                              onClick={() => decideMaterial(r, false)}
+                              className="rounded-xl border border-red-200 px-4 py-3 text-sm font-bold text-red-700 disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
                     </div>
                   ))}
 
+                  {/* MATERIAL DECISION */}
+
+                  <div className="rounded-2xl bg-white p-5">
+                    <h3 className="text-sm font-black">Material Requirement</h3>
+
+                    <p className="mt-2 text-xs text-slate-500">
+                      Manager can decide before assigning Technicians.
+                    </p>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button
+                        className={PRIMARY}
+                        disabled={working || !reviewReady}
+                        onClick={() => saveMaterialDecision("REQUIRED")}
+                      >
+                        <CheckCircle2 size={15} />
+                        YES
+                      </button>
+
+                      <button
+                        className={SECONDARY}
+                        disabled={working || !reviewReady || hasActiveRequest}
+                        onClick={() => saveMaterialDecision("NOT_REQUIRED")}
+                      >
+                        NO
+                      </button>
+                    </div>
+
+                    <p className="mt-3 text-xs">
+                      Current:{" "}
+                      <b>{readable(selected.materialDecision || "NOT_SET")}</b>
+                    </p>
+                  </div>
+
                   {/* CREATE NEW MATERIAL REQUEST */}
 
-                  {!selectedRequests.length &&
-                    available.requests &&
+                  {!hasActiveRequest &&
+                    reviewReady &&
                     !CLOSED.includes(upper(selected.status)) && (
                       <form
                         onSubmit={createMaterialRequest}
