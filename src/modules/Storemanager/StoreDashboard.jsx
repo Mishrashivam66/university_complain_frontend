@@ -168,7 +168,9 @@ export default function StoreDashboard() {
 
       const materialRequests =
         requestResult.status === "fulfilled"
-          ? requestResult.value.data?.requests || []
+          ? (requestResult.value.data?.requests || []).filter(
+              (request) => request.managerApprovalStatus === "APPROVED",
+            )
           : null;
 
       const issuedItems =
@@ -202,7 +204,11 @@ export default function StoreDashboard() {
       if (materialRequests !== null) {
         setRequests(materialRequests.slice(0, 5));
       } else if (Array.isArray(dashboard?.recentRequests)) {
-        setRequests(dashboard.recentRequests);
+        setRequests(
+          dashboard.recentRequests
+            .filter((request) => request.managerApprovalStatus === "APPROVED")
+            .slice(0, 5),
+        );
       }
 
       if (
