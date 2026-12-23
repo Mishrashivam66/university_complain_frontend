@@ -351,6 +351,141 @@ function Empty({ text }) {
 // MAIN COMPONENT
 // =====================================================
 
+function MaterialDecision({ request, working, onDecision }) {
+  const dialog = useRef(null);
+  const [approve, setApprove] = useState(true);
+  const [reason, setReason] = useState("");
+  const titleId = "material-review-" + request._id;
+
+  function openDecision(value) {
+    if (working || dialog.current.open) return;
+    setApprove(value);
+    setReason("");
+    dialog.current.showModal();
+  }
+
+  const valid =
+    approve || (reason.trim().length >= 5 && reason.trim().length <= 1000);
+
+  function submit(event) {
+    event.preventDefault();
+    if (working || !valid || !dialog.current.open) return;
+    dialog.current.close();
+    onDecision(request, approve, approve ? "" : reason.trim());
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap gap-3">
+      <button
+        type="button"
+        disabled={working}
+        onClick={() => openDecision(true)}
+        className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
+      >
+        Approve &amp; Send to Store
+      </button>
+      <button
+        type="button"
+        disabled={working}
+        onClick={() => openDecision(false)}
+        className="rounded-xl border border-red-200 px-4 py-3 text-sm font-bold text-red-700 disabled:opacity-50"
+      >
+        Reject
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        style={{
+          position: "fixed",
+          inset: 0,
+          margin: "auto",
+          width: "min(410px, 92vw)",
+          maxHeight: "90dvh",
+        }}
+        className="overflow-y-auto rounded-2xl border-0 bg-white p-0 text-left text-slate-900 shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.stopPropagation();
+        }}
+      >
+        <form onSubmit={submit} className="space-y-4 p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span
+              className={
+                approve
+                  ? "rounded-full bg-emerald-50 p-3 text-emerald-700"
+                  : "rounded-full bg-red-50 p-3 text-red-700"
+              }
+            >
+              {approve ? <Send size={20} /> : <AlertTriangle size={20} />}
+            </span>
+            <div className="min-w-0">
+              <h2 id={titleId} className="text-lg font-bold text-[#001B54]">
+                {approve ? "Send to Store?" : "Reject request?"}
+              </h2>
+              <p className="break-all text-xs text-slate-500">
+                {request.requestId}
+              </p>
+            </div>
+          </div>
+          <ul className="max-h-40 divide-y overflow-y-auto rounded-xl bg-slate-50 px-3">
+            {request.materials.map((m, i) => (
+              <li
+                key={m._id || i}
+                className="flex justify-between gap-3 py-3 text-sm"
+              >
+                <span className="min-w-0 break-words">{m.itemName}</span>
+                <strong className="shrink-0">
+                  {m.quantity} {m.unit}
+                </strong>
+              </li>
+            ))}
+          </ul>
+          {approve ? (
+            <p className="text-sm text-slate-600">
+              Approve all listed quantities and forward this request to the
+              Store Manager?
+            </p>
+          ) : (
+            <label className="block text-sm font-semibold">
+              Rejection reason
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                required
+                maxLength={1000}
+                rows={3}
+                placeholder="Enter at least 5 characters"
+                className="mt-2 block w-full rounded-xl border border-slate-300 p-3 font-normal"
+              />
+            </label>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => dialog.current.close()}
+              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={working || !valid}
+              className={
+                "rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 " +
+                (approve
+                  ? "bg-emerald-700 hover:bg-emerald-800"
+                  : "bg-red-700 hover:bg-red-800")
+              }
+            >
+              {approve ? "Approve & Send" : "Reject Request"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  );
+}
+
 export default function Complaints() {
   const navigate = useNavigate();
   const { refreshKey } = useRealtime();
@@ -697,7 +832,7 @@ export default function Complaints() {
     (r) => r.managerApprovalStatus !== "REJECTED" && r.status !== "REJECTED",
   );
 
-  async function decideMaterial(r, approve) {
+  async function decideMaterial(r, approve, remarks = "") {
     if (
       working ||
       reviewLock.current ||
@@ -706,23 +841,8 @@ export default function Complaints() {
       r.managerApprovalStatus !== "PENDING"
     )
       return;
-    let remarks = "";
-    if (approve) {
-      if (
-        !window.confirm(
-          "Approve all quantities for " + r.requestId + " and send to Store?",
-        )
-      )
-        return;
-    } else {
-      const input = window.prompt("Enter rejection reason (5–1000 characters)");
-      if (input === null) return;
-      remarks = input.trim();
-      if (remarks.length < 5 || remarks.length > 1000) {
-        toast.error("Rejection reason must contain 5–1000 characters.");
-        return;
-      }
-    }
+    if (!approve && (remarks.trim().length < 5 || remarks.length > 1000))
+      return;
     reviewLock.current = true;
     setWorking(true);
     try {
@@ -2303,24 +2423,11 @@ export default function Complaints() {
                       )}
                       {r.requestSource === "TECHNICIAN" &&
                         r.managerApprovalStatus === "PENDING" && (
-                          <div className="mt-4 flex flex-wrap gap-3">
-                            <button
-                              type="button"
-                              disabled={working}
-                              onClick={() => decideMaterial(r, true)}
-                              className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
-                            >
-                              Approve &amp; Send to Store
-                            </button>
-                            <button
-                              type="button"
-                              disabled={working}
-                              onClick={() => decideMaterial(r, false)}
-                              className="rounded-xl border border-red-200 px-4 py-3 text-sm font-bold text-red-700 disabled:opacity-50"
-                            >
-                              Reject
-                            </button>
-                          </div>
+                          <MaterialDecision
+                            request={r}
+                            working={working}
+                            onDecision={decideMaterial}
+                          />
                         )}
                     </div>
                   ))}
