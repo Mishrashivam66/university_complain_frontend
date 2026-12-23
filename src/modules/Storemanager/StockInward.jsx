@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import * as XLSX from "xlsx";
 
 import {
@@ -27,12 +28,17 @@ import { useRealtime } from "../../context/RealtimeProvider";
 // ==========================================
 
 const API = "/store/stock-inward";
+const INVENTORY_API = "/store/inventory/all";
+const CATEGORY_API = "/store/inventory/categories";
+
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_ROWS = 1000;
 
 const fieldClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3 py-3 " +
   "text-sm text-slate-800 outline-none transition " +
-  "focus:border-[#C5A45D] focus:ring-2 focus:ring-[#C5A45D]/15";
+  "focus:border-[#C5A45D] focus:ring-2 focus:ring-[#C5A45D]/15 " +
+  "disabled:cursor-not-allowed disabled:bg-slate-100";
 
 const labelClass =
   "mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500";
@@ -45,21 +51,33 @@ const quantityOptions = [
   { value: "QTY", label: "QTY" },
 ];
 
-const blankRow = () => ({
+let rowSequence = 0;
+
+const blankRow = (itemType = "existing") => ({
+  rowId: ++rowSequence,
+  itemType,
   itemCode: "",
   itemName: "",
   category: "",
-  unit: "Nos",
+  unit: "",
   quantity: "",
+  search: "",
+  searchOpen: false,
 });
 
 const initialDetails = () => ({
   billNo: "",
   grnNo: "",
   vendorName: "",
-  receiptDate: new Date().toLocaleDateString("en-CA"),
+  receiptDate: new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }),
   remarks: "",
 });
+
+// ==========================================
+// HELPERS
+// ==========================================
 
 const clean = (value) => String(value ?? "").trim();
 
@@ -67,6 +85,14 @@ const normalize = (value) =>
   clean(value)
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+
+const round = (value) =>
+  Math.round((Number(value) + Number.EPSILON) * 1000) / 1000;
+
+const formatQty = (value) =>
+  Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 3,
+  });
 
 function formatDate(value) {
   if (!value) return "—";
@@ -76,20 +102,48 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-IN");
 }
 
+function validQuantity(value, allowZero = false) {
+  if (clean(value) === "") return false;
+
+  const amount = Number(value);
+
+  return (
+    Number.isFinite(amount) &&
+    (allowZero ? amount >= 0 : amount > 0) &&
+    Math.abs(amount * 1000 - Math.round(amount * 1000)) < 1e-7
+  );
+}
+
+function getCategory(item) {
+  const category = clean(item?.category);
+
+  if (/^(other|others)$/i.test(category)) {
+    return clean(item?.otherCategory) || "Others";
+  }
+
+  return category || "Uncategorized";
+}
+
+function getStockStatus(stock, minimum = 5) {
+  if (stock <= 0) return "Out Of Stock";
+  if (stock <= minimum) return "Low Stock";
+  return "Available";
+}
+
+function statusClass(status) {
+  if (status === "Out Of Stock") {
+    return "bg-red-50 text-red-700";
+  }
+
+  if (status === "Low Stock") {
+    return "bg-amber-50 text-amber-700";
+  }
+
+  return "bg-emerald-50 text-emerald-700";
+}
+
 // ==========================================
 // EXCEL PARSER
-// ==========================================
-// Required columns:
-// - Item Code
-// - Item Description
-// - UOM
-// - Selected Quantity
-//
-// Optional:
-// - Category Name
-//
-// Blank quantity = 0.
-// Zero-quantity materials are not skipped.
 // ==========================================
 
 async function previewWorkbook(file, quantityColumn) {
@@ -107,23 +161,18 @@ async function previewWorkbook(file, quantityColumn) {
       cellDates: true,
       cellFormula: false,
     });
-  } catch (error) {
-    console.error("EXCEL PARSE ERROR:", error);
-
-    throw new Error(
-      "Unable to read the Excel file. Please upload a valid .xlsx workbook.",
-      { cause: error },
-    );
+  } catch {
+    throw new Error("Unable to read the Excel workbook.");
   }
 
   if (!workbook.SheetNames?.length) {
-    throw new Error("No worksheet was found in the Excel file.");
+    throw new Error("No worksheet found.");
   }
 
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
 
   if (!sheet) {
-    throw new Error("The selected worksheet is empty.");
+    throw new Error("The worksheet is empty.");
   }
 
   const data = XLSX.utils.sheet_to_json(sheet, {
@@ -147,14 +196,12 @@ async function previewWorkbook(file, quantityColumn) {
   let headerIndex = -1;
   let columns = null;
 
-  // University Excel may contain title rows.
   // Search headers within the first 20 rows.
 
   for (let index = 0; index < Math.min(data.length, 20); index++) {
-    const row = data[index] || [];
     const headings = {};
 
-    row.forEach((value, column) => {
+    (data[index] || []).forEach((value, column) => {
       const heading = normalize(value);
 
       if (heading) {
@@ -165,15 +212,13 @@ async function previewWorkbook(file, quantityColumn) {
     const selected = {};
 
     Object.entries(aliases).forEach(([key, names]) => {
-      const columnName = names.find((name) => headings[name] !== undefined);
+      const match = names.find((name) => headings[name] !== undefined);
 
-      selected[key] =
-        columnName !== undefined ? headings[columnName] : undefined;
+      selected[key] = match === undefined ? undefined : headings[match];
     });
 
     selected.quantity = headings[normalize(quantityColumn)];
 
-    // Category is NOT mandatory.
     const validHeaders = ["itemCode", "itemName", "unit", "quantity"].every(
       (key) => selected[key] !== undefined,
     );
@@ -185,9 +230,9 @@ async function previewWorkbook(file, quantityColumn) {
     }
   }
 
-  if (headerIndex === -1 || !columns) {
+  if (!columns || headerIndex === -1) {
     throw new Error(
-      `Required Excel columns: Item Code, Item Description, UOM and "${quantityColumn}". Category Name is optional.`,
+      `Required Excel columns: Item Code, Item Description, UOM and "${quantityColumn}". Category is optional.`,
     );
   }
 
@@ -201,10 +246,10 @@ async function previewWorkbook(file, quantityColumn) {
 
     const itemName = clean(row[columns.itemName]);
 
+    const unit = clean(row[columns.unit]);
+
     const category =
       columns.category === undefined ? "" : clean(row[columns.category]);
-
-    const unit = clean(row[columns.unit]);
 
     const rawQuantity = clean(row[columns.quantity]);
 
@@ -212,7 +257,6 @@ async function previewWorkbook(file, quantityColumn) {
       continue;
     }
 
-    // Blank and zero quantities are accepted.
     const quantity =
       rawQuantity === "" ? 0 : Number(rawQuantity.replace(/,/g, ""));
 
@@ -222,18 +266,14 @@ async function previewWorkbook(file, quantityColumn) {
       );
     }
 
-    if (
-      !Number.isFinite(quantity) ||
-      quantity < 0 ||
-      Math.abs(quantity * 1000 - Math.round(quantity * 1000)) > 1e-7
-    ) {
+    if (!validQuantity(quantity, true)) {
       throw new Error(
-        `Invalid quantity for ${itemCode}. Enter 0 or more, up to 3 decimals.`,
+        `Invalid quantity for ${itemCode}. Use 0 or more, up to 3 decimals.`,
       );
     }
 
     if (codes.has(itemCode)) {
-      throw new Error(`Duplicate Item Code found in Excel: ${itemCode}.`);
+      throw new Error(`Duplicate Item Code found: ${itemCode}`);
     }
 
     codes.add(itemCode);
@@ -242,27 +282,25 @@ async function previewWorkbook(file, quantityColumn) {
       rowNumber: index + 1,
       itemCode,
       itemName,
-      category,
       unit,
+      category,
       quantity,
     });
   }
 
   if (!records.length) {
-    throw new Error(
-      `No material rows found in "${quantityColumn}". Blank or zero quantities are allowed.`,
-    );
+    throw new Error("No inventory rows found.");
   }
 
-  if (records.length > 1000) {
-    throw new Error("A maximum of 1,000 items is allowed per import.");
+  if (records.length > MAX_ROWS) {
+    throw new Error(`Maximum ${MAX_ROWS} items allowed per import.`);
   }
 
   return records;
 }
 
 // ==========================================
-// NOTIFICATION COMPONENT
+// NOTIFICATION
 // ==========================================
 
 function Notice({ notice, onClose }) {
@@ -276,27 +314,85 @@ function Notice({ notice, onClose }) {
       }`}
     >
       {notice.type === "error" ? (
-        <AlertCircle className="mt-0.5 shrink-0 text-red-600" size={20} />
+        <AlertCircle size={20} className="shrink-0 text-red-600" />
       ) : (
-        <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600" size={20} />
+        <CheckCircle2 size={20} className="shrink-0 text-emerald-600" />
       )}
 
       <p className="text-sm font-medium text-slate-700">{notice.message}</p>
 
       <button
         type="button"
-        aria-label="Close notification"
         onClick={onClose}
-        className="ml-auto text-slate-400 hover:text-slate-700"
+        aria-label="Close notification"
+        className="ml-auto text-slate-400"
       >
-        <X size={16} />
+        <X size={17} />
       </button>
     </div>
   );
 }
 
 // ==========================================
-// MAIN STOCK INWARD COMPONENT
+// STOCK SUMMARY COMPONENT
+// ==========================================
+
+function StockSummary({
+  currentStock = 0,
+  quantity = 0,
+  unit = "",
+  minimumStock = 5,
+}) {
+  const incoming = validQuantity(quantity, true) ? Number(quantity) : 0;
+
+  const closing = round(currentStock + incoming);
+
+  const status = getStockStatus(currentStock, minimumStock);
+
+  return (
+    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <p className="text-xs font-semibold text-slate-500">Current Stock</p>
+
+        <p className="mt-1 text-xl font-bold text-[#001B54]">
+          {formatQty(currentStock)}
+          <span className="ml-1 text-xs">{unit}</span>
+        </p>
+
+        <span
+          className={`mt-2 inline-block rounded-full px-2 py-1 text-[10px] font-bold ${statusClass(
+            status,
+          )}`}
+        >
+          {status}
+        </span>
+      </div>
+
+      <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+        <p className="text-xs font-semibold text-blue-700">Incoming Quantity</p>
+
+        <p className="mt-1 text-xl font-bold text-blue-800">
+          +{formatQty(incoming)}
+          <span className="ml-1 text-xs">{unit}</span>
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+        <p className="text-xs font-semibold text-emerald-700">
+          Expected Closing Stock
+        </p>
+
+        <p className="mt-1 text-xl font-bold text-emerald-800">
+          {formatQty(closing)}
+          <span className="ml-1 text-xs">{unit}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// MAIN COMPONENT
 // ==========================================
 
 export default function StockInward({ onBack }) {
@@ -305,8 +401,10 @@ export default function StockInward({ onBack }) {
   const refreshKey = realtime?.refreshKey ?? 0;
 
   const previousRefreshKeyRef = useRef(refreshKey);
-  const historyRequestRef = useRef(0);
   const submittingRef = useRef(false);
+  const historyRequestRef = useRef(0);
+  const inventoryRequestRef = useRef(0);
+  const fileInputRef = useRef(null);
 
   // ========================================
   // STATE
@@ -316,7 +414,17 @@ export default function StockInward({ onBack }) {
 
   const [details, setDetails] = useState(initialDetails);
 
-  const [rows, setRows] = useState([blankRow()]);
+  const [rows, setRows] = useState(() => [blankRow()]);
+
+  const [inventory, setInventory] = useState([]);
+
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+
+  const [inventoryError, setInventoryError] = useState("");
+
+  const [categories, setCategories] = useState([]);
+
+  const [categoryError, setCategoryError] = useState("");
 
   const [file, setFile] = useState(null);
 
@@ -340,8 +448,6 @@ export default function StockInward({ onBack }) {
 
   const [result, setResult] = useState(null);
 
-  const fileInputRef = useRef(null);
-
   // ========================================
   // NOTIFICATIONS
   // ========================================
@@ -351,17 +457,128 @@ export default function StockInward({ onBack }) {
   }, []);
 
   useEffect(() => {
-    if (!notice) return undefined;
+    if (!notice) return;
 
     const timer = window.setTimeout(
-      () => {
-        setNotice(null);
-      },
-      notice.type === "error" ? 4500 : 1600,
+      () => setNotice(null),
+      notice.type === "error" ? 5000 : 2200,
     );
 
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  // ========================================
+  // FETCH INVENTORY
+  // ========================================
+
+  const loadInventory = useCallback(async (silent = false) => {
+    const requestId = ++inventoryRequestRef.current;
+
+    if (!silent) {
+      setInventoryLoading(true);
+    }
+
+    try {
+      const response = await api.get(INVENTORY_API);
+
+      if (requestId !== inventoryRequestRef.current) {
+        return;
+      }
+
+      if (response.data?.success === false) {
+        throw new Error(response.data?.message || "Inventory loading failed.");
+      }
+
+      const items = response.data?.inventory ?? response.data?.items;
+
+      if (!Array.isArray(items)) {
+        throw new Error("Invalid inventory response.");
+      }
+
+      // Keep zero-stock items.
+      // Exclude inactive items and missing codes.
+
+      const activeItems = items
+        .filter((item) => item.isActive !== false && clean(item.itemCode))
+        .map((item) => ({
+          ...item,
+          itemCode: clean(item.itemCode).toUpperCase(),
+          currentStock: Number(item.currentStock ?? 0),
+          minimumStock: Number(item.minimumStock ?? 5),
+        }));
+
+      setInventory(activeItems);
+      setInventoryError("");
+    } catch (error) {
+      if (requestId !== inventoryRequestRef.current) {
+        return;
+      }
+
+      console.error("INVENTORY LOAD ERROR:", error);
+
+      setInventoryError(
+        error?.response?.data?.message ||
+          error.message ||
+          "Unable to load inventory.",
+      );
+    } finally {
+      if (requestId === inventoryRequestRef.current) {
+        setInventoryLoading(false);
+      }
+    }
+  }, []);
+
+  // ========================================
+  // FETCH CATEGORY MASTER
+  // ========================================
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const response = await api.get(CATEGORY_API);
+
+      if (response.data?.success === false) {
+        throw new Error(response.data?.message || "Unable to load categories.");
+      }
+
+      const source = Array.isArray(response.data)
+        ? response.data
+        : (response.data?.categories ??
+          response.data?.data?.categories ??
+          response.data?.data);
+
+      if (!Array.isArray(source)) {
+        throw new Error("Invalid category response.");
+      }
+
+      const names = source
+        .filter(
+          (category) =>
+            typeof category === "string" || category?.isActive !== false,
+        )
+        .map((category) =>
+          typeof category === "string"
+            ? clean(category)
+            : clean(
+                category.name || category.categoryName || category.category,
+              ),
+        )
+        .filter(
+          (name) => name && !/^(uncategorized|other|others)$/i.test(name),
+        );
+
+      setCategories([...new Set(names)].sort((a, b) => a.localeCompare(b)));
+
+      setCategoryError("");
+    } catch (error) {
+      console.error("CATEGORY LOAD ERROR:", error);
+
+      setCategories([]);
+
+      setCategoryError(
+        "Unable to load categories. Refresh or create a category in Add Inventory.",
+      );
+    }
+  }, []);
 
   // ========================================
   // STOCK INWARD HISTORY
@@ -382,6 +599,10 @@ export default function StockInward({ onBack }) {
           return;
         }
 
+        if (response.data?.success === false) {
+          throw new Error(response.data?.message || "Unable to load history.");
+        }
+
         setHistory(
           Array.isArray(response.data?.inward) ? response.data.inward : [],
         );
@@ -390,17 +611,18 @@ export default function StockInward({ onBack }) {
           return;
         }
 
-        console.error("INWARD HISTORY ERROR:", error);
+        console.error("HISTORY ERROR:", error);
 
         if (!silent) {
           notify(
             error?.response?.data?.message ||
-              "Failed to load stock inward history.",
+              error.message ||
+              "Unable to load inward history.",
             "error",
           );
         }
       } finally {
-        if (requestId === historyRequestRef.current && !silent) {
+        if (requestId === historyRequestRef.current) {
           setHistoryLoading(false);
         }
       }
@@ -408,16 +630,23 @@ export default function StockInward({ onBack }) {
     [notify],
   );
 
+  // ========================================
+  // INITIAL LOAD
+  // ========================================
+
   useEffect(() => {
+    void loadInventory();
+    void loadCategories();
     void loadHistory();
 
     return () => {
+      inventoryRequestRef.current += 1;
       historyRequestRef.current += 1;
     };
-  }, [loadHistory]);
+  }, [loadInventory, loadCategories, loadHistory]);
 
   // ========================================
-  // EXISTING SILENT REALTIME REFRESH
+  // SILENT REALTIME REFRESH
   // ========================================
 
   useEffect(() => {
@@ -432,7 +661,8 @@ export default function StockInward({ onBack }) {
     }
 
     void loadHistory(true);
-  }, [refreshKey, loadHistory]);
+    void loadInventory(true);
+  }, [refreshKey, loadHistory, loadInventory]);
 
   // ========================================
   // EXCEL PREVIEW
@@ -460,14 +690,9 @@ export default function StockInward({ onBack }) {
           setPreview(records);
         }
       } catch (error) {
-        console.error("EXCEL PREVIEW ERROR:", error);
-
         if (!cancelled) {
           setPreview([]);
-
-          setPreviewError(
-            error.message || "Unable to preview the selected Excel file.",
-          );
+          setPreviewError(error.message || "Unable to preview Excel file.");
         }
       } finally {
         if (!cancelled) {
@@ -494,11 +719,135 @@ export default function StockInward({ onBack }) {
     }));
   };
 
-  const updateRow = (index, key, value) => {
+  const updateRow = (rowId, key, value) => {
     setRows((old) =>
-      old.map((row, i) => (i === index ? { ...row, [key]: value } : row)),
+      old.map((row) => (row.rowId === rowId ? { ...row, [key]: value } : row)),
     );
   };
+
+  const changeItemType = (rowId, itemType) => {
+    setRows((old) =>
+      old.map((row) =>
+        row.rowId === rowId
+          ? {
+              ...blankRow(itemType),
+              rowId,
+            }
+          : row,
+      ),
+    );
+  };
+
+  const addRow = () => {
+    if (rows.length >= MAX_ROWS) {
+      notify(`Maximum ${MAX_ROWS} items allowed.`, "error");
+      return;
+    }
+
+    setRows((old) => [...old, blankRow()]);
+  };
+
+  const removeRow = (rowId) => {
+    setRows((old) =>
+      old.length > 1 ? old.filter((row) => row.rowId !== rowId) : old,
+    );
+  };
+
+  // ========================================
+  // EXISTING ITEM SEARCH
+  // ========================================
+
+  const getSelectedItem = (row) =>
+    inventory.find(
+      (item) => item.itemCode === clean(row.itemCode).toUpperCase(),
+    );
+
+  const searchInventory = (row) => {
+    const query = clean(row.search).toLowerCase();
+
+    const usedCodes = new Set(
+      rows
+        .filter((entry) => entry.rowId !== row.rowId)
+        .map((entry) => clean(entry.itemCode).toUpperCase())
+        .filter(Boolean),
+    );
+
+    return inventory
+      .filter((item) => {
+        if (usedCodes.has(item.itemCode)) {
+          return false;
+        }
+
+        const text = [
+          item.itemCode,
+          item.itemName,
+          item.itemDescription,
+          getCategory(item),
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        return !query || text.includes(query);
+      })
+      .slice(0, 30);
+  };
+
+  const updateSearch = (rowId, value) => {
+    setRows((old) =>
+      old.map((row) =>
+        row.rowId === rowId
+          ? {
+              ...row,
+              search: value,
+              searchOpen: true,
+              itemCode: "",
+              itemName: "",
+              category: "",
+              unit: "",
+            }
+          : {
+              ...row,
+              searchOpen: false,
+            },
+      ),
+    );
+  };
+
+  const selectInventoryItem = (rowId, item) => {
+    setRows((old) =>
+      old.map((row) =>
+        row.rowId === rowId
+          ? {
+              ...row,
+              itemType: "existing",
+              itemCode: item.itemCode,
+              itemName: item.itemName,
+              category: getCategory(item),
+              unit: clean(item.unit),
+              search: `${item.itemCode} — ${item.itemName}`,
+              searchOpen: false,
+            }
+          : row,
+      ),
+    );
+  };
+
+  const clearSelectedItem = (rowId) => {
+    setRows((old) =>
+      old.map((row) =>
+        row.rowId === rowId
+          ? {
+              ...blankRow(),
+              rowId,
+            }
+          : row,
+      ),
+    );
+  };
+
+  // ========================================
+  // RESET FORM
+  // ========================================
 
   const resetForm = () => {
     setDetails(initialDetails());
@@ -538,13 +887,96 @@ export default function StockInward({ onBack }) {
       return;
     }
 
+    setPreview([]);
+    setPreviewLoading(true);
     setFile(selected);
     setResult(null);
     setPreviewError("");
   };
 
   // ========================================
-  // SUBMIT
+  // MANUAL VALIDATION
+  // ========================================
+
+  const validateManual = () => {
+    if (inventoryLoading || inventoryError) {
+      throw new Error("Refresh inventory before confirming stock inward.");
+    }
+
+    const codes = new Set();
+
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+
+      const code = clean(row.itemCode).toUpperCase();
+
+      if (!code) {
+        throw new Error(`Item ${index + 1}: Select or enter an Item Code.`);
+      }
+
+      if (codes.has(code)) {
+        throw new Error(`Duplicate Item Code: ${code}`);
+      }
+
+      codes.add(code);
+
+      if (!validQuantity(row.quantity)) {
+        throw new Error(
+          `Item ${index + 1}: Enter a positive incoming quantity with up to 3 decimals.`,
+        );
+      }
+
+      if (row.itemType === "existing") {
+        const item = getSelectedItem(row);
+
+        if (!item) {
+          throw new Error(
+            `Existing item ${code} is unavailable. Select it again.`,
+          );
+        }
+
+        if (!clean(item.unit) || clean(item.unit) === "0") {
+          throw new Error(
+            `${code}: Correct the invalid UOM in Inventory Management first.`,
+          );
+        }
+      } else {
+        if (
+          !clean(row.itemName) ||
+          !clean(row.category) ||
+          !clean(row.unit) ||
+          clean(row.unit) === "0"
+        ) {
+          throw new Error(
+            `New item ${code}: Description, Category and valid UOM are required.`,
+          );
+        }
+
+        if (!categories.includes(row.category)) {
+          throw new Error(`Select a valid Store Manager category for ${code}.`);
+        }
+
+        if (inventory.some((item) => item.itemCode === code)) {
+          throw new Error(`${code} already exists. Use Existing Item instead.`);
+        }
+
+        if (
+          inventory.some(
+            (item) =>
+              clean(item.itemName).toLowerCase() ===
+              clean(row.itemName).toLowerCase(),
+          )
+        ) {
+          throw new Error(
+            `${row.itemName} already exists. Select the existing item.`,
+          );
+        }
+      }
+    }
+  };
+
+  // ========================================
+  // SUBMIT STOCK INWARD
   // ========================================
 
   const submit = async (event) => {
@@ -555,65 +987,32 @@ export default function StockInward({ onBack }) {
     }
 
     if (
-      !details.billNo.trim() ||
-      !details.grnNo.trim() ||
-      !details.vendorName.trim() ||
+      !clean(details.billNo) ||
+      !clean(details.grnNo) ||
+      !clean(details.vendorName) ||
       !details.receiptDate
     ) {
       notify(
-        "Please enter the Bill Number, GRN Number, Vendor Name and Receipt Date.",
+        "Enter Bill Number, GRN Number, Vendor Name and Receipt Date.",
         "error",
       );
+
       return;
     }
 
-    // ======================================
-    // EXCEL VALIDATION
-    // ======================================
-
-    if (mode === "excel") {
-      if (!file || !preview.length || previewError || previewLoading) {
-        notify(
-          previewError ||
-            "Please select a valid Excel file and verify the import preview.",
-          "error",
-        );
-        return;
+    try {
+      if (mode === "excel") {
+        if (!file || !preview.length || previewLoading || previewError) {
+          throw new Error(
+            previewError || "Select a valid Excel file and verify the preview.",
+          );
+        }
+      } else {
+        validateManual();
       }
-    }
-
-    // ======================================
-    // MANUAL INWARD VALIDATION
-    // ======================================
-
-    if (mode === "manual") {
-      const valid = rows.every(
-        (row) =>
-          row.itemCode.trim() &&
-          row.itemName.trim() &&
-          row.category.trim() &&
-          row.unit.trim() &&
-          Number.isFinite(Number(row.quantity)) &&
-          Number(row.quantity) > 0,
-      );
-
-      if (!valid) {
-        notify(
-          "Please complete all required item details with valid quantities.",
-          "error",
-        );
-        return;
-      }
-
-      const codes = rows.map((row) => row.itemCode.trim().toUpperCase());
-
-      if (new Set(codes).size !== codes.length) {
-        notify(
-          "Duplicate Item Codes are not allowed in the same stock inward.",
-          "error",
-        );
-        return;
-      }
+    } catch (error) {
+      notify(error.message, "error");
+      return;
     }
 
     submittingRef.current = true;
@@ -624,7 +1023,7 @@ export default function StockInward({ onBack }) {
       let response;
 
       // ====================================
-      // EXCEL UPLOAD
+      // EXCEL IMPORT
       // ====================================
 
       if (mode === "excel") {
@@ -641,19 +1040,40 @@ export default function StockInward({ onBack }) {
         response = await api.post(`${API}/excel-import`, formData);
       } else {
         // ==================================
-        // EXISTING MANUAL STOCK INWARD
+        // MANUAL STOCK INWARD
         // ==================================
+
+        const items = rows.map((row) => {
+          const itemCode = clean(row.itemCode).toUpperCase();
+
+          const quantity = Number(row.quantity);
+
+          // Existing items need only code + quantity.
+          // Backend fetches authoritative details.
+
+          if (row.itemType === "existing") {
+            return {
+              itemCode,
+              quantity,
+              existingOnly: true,
+            };
+          }
+
+          // New items need complete details.
+
+          return {
+            itemCode,
+            itemName: clean(row.itemName),
+            category: clean(row.category),
+            unit: clean(row.unit),
+            quantity,
+            existingOnly: false,
+          };
+        });
 
         response = await api.post(`${API}/manual`, {
           ...details,
-
-          items: rows.map((row) => ({
-            itemCode: row.itemCode.trim().toUpperCase(),
-            itemName: row.itemName.trim(),
-            category: row.category.trim(),
-            unit: row.unit.trim(),
-            quantity: Number(row.quantity),
-          })),
+          items,
         });
       }
 
@@ -665,23 +1085,26 @@ export default function StockInward({ onBack }) {
 
       notify("Stock inward completed successfully.");
 
-      await loadHistory();
+      // Clear receipt after successful submission.
 
+      setDetails(initialDetails());
+      setRows([blankRow()]);
       setFile(null);
       setPreview([]);
       setPreviewError("");
-      setRows([blankRow()]);
 
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+
+      await Promise.all([loadInventory(), loadHistory()]);
     } catch (error) {
       console.error("STOCK INWARD SAVE ERROR:", error);
 
       notify(
         error?.response?.data?.message ||
           error.message ||
-          "Failed to save the stock inward record.",
+          "Failed to save stock inward.",
         "error",
       );
     } finally {
@@ -691,7 +1114,7 @@ export default function StockInward({ onBack }) {
   };
 
   // ========================================
-  // FILTER HISTORY
+  // FILTERS & SUMMARY
   // ========================================
 
   const filteredHistory = history.filter((entry) =>
@@ -710,6 +1133,14 @@ export default function StockInward({ onBack }) {
     (row) => Number(row.quantity) === 0,
   ).length;
 
+  const outOfStockCount = inventory.filter(
+    (item) => item.currentStock <= 0,
+  ).length;
+
+  const lowStockCount = inventory.filter(
+    (item) => item.currentStock > 0 && item.currentStock <= item.minimumStock,
+  ).length;
+
   // ========================================
   // RENDER
   // ========================================
@@ -718,9 +1149,9 @@ export default function StockInward({ onBack }) {
     <div className="min-h-screen min-w-0 space-y-6 pb-10">
       <Notice notice={notice} onClose={() => setNotice(null)} />
 
-      {/* ====================================
+      {/* ==================================
           HEADER
-      ==================================== */}
+      ================================== */}
 
       <div className="rounded-3xl bg-gradient-to-br from-[#001A49] via-[#002A68] to-[#06214D] p-5 text-white shadow-xl md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -729,8 +1160,8 @@ export default function StockInward({ onBack }) {
               <button
                 type="button"
                 onClick={onBack}
+                disabled={submitting}
                 className="mt-1 rounded-xl bg-white/10 p-2 hover:bg-white/20"
-                aria-label="Back to dashboard"
               >
                 <ArrowLeft size={20} />
               </button>
@@ -746,9 +1177,8 @@ export default function StockInward({ onBack }) {
               </h1>
 
               <p className="mt-2 max-w-2xl text-sm text-blue-100">
-                Import existing materials from Excel (category optional), or
-                record a manual stock receipt. Quantities are added, not
-                replaced.
+                Receive new materials, replenish existing inventory and maintain
+                stock receipt records.
               </p>
             </div>
           </div>
@@ -760,405 +1190,836 @@ export default function StockInward({ onBack }) {
         </div>
       </div>
 
-      {/* ====================================
-          IMPORT MODE
-      ==================================== */}
+      {/* ==================================
+          INVENTORY OVERVIEW
+      ================================== */}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("excel");
-            setResult(null);
-          }}
-          className={`flex items-center gap-3 rounded-2xl border p-5 text-left transition ${
-            mode === "excel"
-              ? "border-[#C5A45D] bg-[#FFFBF0] shadow-md"
-              : "border-slate-200 bg-white"
-          }`}
-        >
-          <div className="rounded-xl bg-[#001B54]/10 p-3">
-            <FileSpreadsheet className="text-[#001B54]" />
-          </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          ["Registered Materials", inventory.length, "text-[#001B54]"],
+          ["Out of Stock", outOfStockCount, "text-red-600"],
+          ["Low Stock", lowStockCount, "text-amber-600"],
+        ].map(([label, value, color]) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+          >
+            <p className="text-xs font-semibold uppercase text-slate-500">
+              {label}
+            </p>
 
-          <div>
-            <p className="font-bold text-[#001B54]">Excel Import</p>
-
-            <p className="text-xs text-slate-500">
-              Upload a university inventory sheet
+            <p className={`mt-2 text-3xl font-bold ${color}`}>
+              {inventoryLoading ? "—" : value}
             </p>
           </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setMode("manual");
-            setResult(null);
-          }}
-          className={`flex items-center gap-3 rounded-2xl border p-5 text-left transition ${
-            mode === "manual"
-              ? "border-[#C5A45D] bg-[#FFFBF0] shadow-md"
-              : "border-slate-200 bg-white"
-          }`}
-        >
-          <div className="rounded-xl bg-[#001B54]/10 p-3">
-            <PackagePlus className="text-[#001B54]" />
-          </div>
-
-          <div>
-            <p className="font-bold text-[#001B54]">Manual Stock Inward</p>
-
-            <p className="text-xs text-slate-500">
-              Receive stock with Bill and GRN details
-            </p>
-          </div>
-        </button>
+        ))}
       </div>
 
-      <form onSubmit={submit} noValidate className="space-y-5">
-        {/* ==================================
-            RECEIPT INFORMATION
-        ================================== */}
+      {/* ==================================
+          IMPORT MODE
+      ================================== */}
 
-        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="rounded-xl bg-amber-50 p-3">
-              <History className="text-[#A17C2C]" size={21} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[
+          {
+            value: "excel",
+            title: "Excel Import",
+            description: "Upload a university inventory sheet",
+            Icon: FileSpreadsheet,
+          },
+          {
+            value: "manual",
+            title: "Manual Stock Inward",
+            description: "Receive stock for existing or new items",
+            Icon: PackagePlus,
+          },
+        ].map(({ value, title, description, Icon }) => (
+          <button
+            key={value}
+            type="button"
+            disabled={submitting}
+            onClick={() => {
+              setMode(value);
+              setResult(null);
+            }}
+            className={`flex items-center gap-3 rounded-2xl border p-5 text-left transition ${
+              mode === value
+                ? "border-[#C5A45D] bg-[#FFFBF0] shadow-md"
+                : "border-slate-200 bg-white"
+            }`}
+          >
+            <div className="rounded-xl bg-[#001B54]/10 p-3">
+              <Icon className="text-[#001B54]" />
             </div>
 
             <div>
-              <h2 className="text-lg font-bold text-[#001B54]">
-                Bill & Receipt Details
-              </h2>
+              <p className="font-bold text-[#001B54]">{title}</p>
 
-              <p className="text-xs text-slate-500">
-                Record the supplier and stock receipt information.
-              </p>
+              <p className="text-xs text-slate-500">{description}</p>
             </div>
-          </div>
+          </button>
+        ))}
+      </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {[
-              {
-                key: "billNo",
-                label: "Bill Number",
-                placeholder: "BILL-001",
-              },
-              {
-                key: "grnNo",
-                label: "GRN / Receipt Note Number",
-                placeholder: "GRN-001",
-              },
-              {
-                key: "vendorName",
-                label: "Vendor Name",
-                placeholder: "Supplier Name",
-              },
-            ].map((field) => (
-              <label key={field.key}>
-                <span className={labelClass}>{field.label} *</span>
-
-                <input
-                  type="text"
-                  className={fieldClass}
-                  value={details[field.key]}
-                  placeholder={field.placeholder}
-                  onChange={(event) =>
-                    updateDetails(field.key, event.target.value)
-                  }
-                />
-              </label>
-            ))}
-
-            <label>
-              <span className={labelClass}>Receipt Date *</span>
-
-              <input
-                type="date"
-                className={fieldClass}
-                value={details.receiptDate}
-                onChange={(event) =>
-                  updateDetails("receiptDate", event.target.value)
-                }
-              />
-            </label>
-
-            <label className="md:col-span-2">
-              <span className={labelClass}>Remarks</span>
-
-              <textarea
-                rows={2}
-                className={fieldClass}
-                placeholder="Optional receipt remarks"
-                value={details.remarks}
-                onChange={(event) =>
-                  updateDetails("remarks", event.target.value)
-                }
-              />
-            </label>
-          </div>
-        </section>
-
-        {/* ==================================
-            EXCEL OR MANUAL MODE
-        ================================== */}
-
-        {mode === "excel" ? (
-          <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
-            <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-[#001B54]">
-              <UploadCloud size={21} />
-              Upload Inventory Excel
-            </h2>
-
-            <p className="mb-5 text-sm text-slate-500">
-              Upload an Excel sheet containing Item Code, Item Description, UOM
-              and the selected quantity column. Category Name is optional. You
-              can assign categories after the first import.
-            </p>
-
-            <div className="grid gap-5 lg:grid-cols-2">
-              {/* FILE UPLOAD */}
-
-              <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#C5A45D]/60 bg-[#FFFCF4] p-5 text-center hover:bg-amber-50">
-                <UploadCloud size={35} className="mb-3 text-[#A17C2C]" />
-
-                <span className="max-w-full break-all font-semibold text-[#001B54]">
-                  {file ? file.name : "Choose Excel File"}
-                </span>
-
-                <span className="mt-2 text-xs text-slate-500">
-                  .xlsx file · Maximum 5 MB
-                </span>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx"
-                  className="hidden"
-                  onChange={handleFileChange}
-                />
-              </label>
-
-              {/* QUANTITY COLUMN */}
-
-              <div className="rounded-2xl bg-slate-50 p-5">
-                <label className={labelClass}>Quantity to ADD from Excel</label>
-
-                <select
-                  className={fieldClass}
-                  value={quantityColumn}
-                  onChange={(event) => setQuantityColumn(event.target.value)}
-                >
-                  {quantityOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                  <strong>Important:</strong> The selected quantity will be
-                  added to existing stock, not replace it. Blank or zero
-                  quantities can register new materials with zero stock. Do not
-                  import an old stock snapshot as a new receipt.
-                </div>
-              </div>
-            </div>
-
-            {/* PREVIEW LOADING */}
-
-            {previewLoading && (
-              <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">
-                <Loader2 size={18} className="animate-spin" />
-                Reading Excel file...
-              </div>
-            )}
-
-            {/* PREVIEW ERROR */}
-
-            {previewError && (
-              <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                <AlertCircle size={20} className="shrink-0" />
-
-                <div>
-                  <p className="font-bold">Excel Preview Failed</p>
-
-                  <p className="mt-1">{previewError}</p>
-                </div>
-              </div>
-            )}
-
-            {/* PREVIEW RESULTS */}
-
-            {preview.length > 0 && (
-              <div className="mt-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-bold text-[#001B54]">Import Preview</h3>
-
-                    <p className="mt-1 text-xs text-slate-500">
-                      Review materials before confirming the stock inward.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
-                      {preview.length} Items
-                    </span>
-
-                    <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
-                      {zeroQuantityItems} Zero Stock
-                    </span>
-
-                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-                      +{previewQuantity} Total Qty
-                    </span>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="w-full min-w-[750px] text-left text-sm">
-                    <thead className="bg-[#001B54] text-white">
-                      <tr>
-                        {[
-                          "Item Code",
-                          "Description",
-                          "Category Handling",
-                          "UOM",
-                          "Add Qty",
-                        ].map((heading) => (
-                          <th key={heading} className="px-4 py-3">
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-
-                    <tbody className="divide-y divide-slate-100">
-                      {preview.slice(0, 25).map((row) => (
-                        <tr key={row.rowNumber}>
-                          <td className="px-4 py-3 font-semibold text-[#001B54]">
-                            {row.itemCode}
-                          </td>
-
-                          <td className="px-4 py-3">{row.itemName}</td>
-
-                          <td className="px-4 py-3">
-                            <span className="text-xs font-medium text-amber-700">
-                              New: Uncategorized
-                            </span>
-
-                            <p className="mt-1 text-xs text-slate-500">
-                              Existing: category preserved
-                            </p>
-                          </td>
-
-                          <td className="px-4 py-3">{row.unit}</td>
-
-                          <td className="px-4 py-3 font-bold text-emerald-700">
-                            +{row.quantity}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {preview.length > 25 && (
-                  <p className="mt-2 text-xs text-slate-500">
-                    Showing the first 25 items. All validated rows will be
-                    imported.
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        ) : (
-          /* =================================
-             MANUAL STOCK INWARD
-          ================================= */
+      <form onSubmit={submit} noValidate className="space-y-5">
+        <fieldset disabled={submitting} className="min-w-0 space-y-5">
+          {/* ==============================
+              BILL & RECEIPT DETAILS
+          ============================== */}
 
           <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-5 flex items-center gap-3">
+              <div className="rounded-xl bg-amber-50 p-3">
+                <History className="text-[#A17C2C]" size={21} />
+              </div>
+
               <div>
                 <h2 className="text-lg font-bold text-[#001B54]">
-                  Manual Stock Inward
+                  Bill & Receipt Details
                 </h2>
 
                 <p className="text-xs text-slate-500">
-                  Add multiple materials under one receipt.
+                  Enter once for all materials in this receipt.
                 </p>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {[
+                {
+                  key: "billNo",
+                  label: "Bill Number",
+                  placeholder: "BILL-001",
+                },
+                {
+                  key: "grnNo",
+                  label: "GRN / Receipt Note Number",
+                  placeholder: "GRN-001",
+                },
+                {
+                  key: "vendorName",
+                  label: "Vendor Name",
+                  placeholder: "Supplier Name",
+                },
+              ].map((field) => (
+                <label key={field.key}>
+                  <span className={labelClass}>{field.label} *</span>
+
+                  <input
+                    type="text"
+                    className={fieldClass}
+                    value={details[field.key]}
+                    placeholder={field.placeholder}
+                    onChange={(event) =>
+                      updateDetails(field.key, event.target.value)
+                    }
+                  />
+                </label>
+              ))}
+
+              <label>
+                <span className={labelClass}>Receipt Date *</span>
+
+                <input
+                  type="date"
+                  className={fieldClass}
+                  value={details.receiptDate}
+                  onChange={(event) =>
+                    updateDetails("receiptDate", event.target.value)
+                  }
+                />
+              </label>
+
+              <label className="md:col-span-2">
+                <span className={labelClass}>Remarks</span>
+
+                <textarea
+                  rows={2}
+                  className={fieldClass}
+                  placeholder="Optional receipt remarks"
+                  value={details.remarks}
+                  onChange={(event) =>
+                    updateDetails("remarks", event.target.value)
+                  }
+                />
+              </label>
+            </div>
+          </section>
+
+          {/* ==============================
+              EXCEL IMPORT
+          ============================== */}
+
+          {mode === "excel" ? (
+            <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
+              <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-[#001B54]">
+                <UploadCloud size={21} />
+                Upload Inventory Excel
+              </h2>
+
+              <p className="mb-5 text-sm text-slate-500">
+                Item Code, Item Description, UOM and the selected quantity
+                column are required. Category is optional.
+              </p>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#C5A45D]/60 bg-[#FFFCF4] p-5 text-center hover:bg-amber-50">
+                  <UploadCloud size={35} className="mb-3 text-[#A17C2C]" />
+
+                  <span className="max-w-full break-all font-semibold text-[#001B54]">
+                    {file ? file.name : "Choose Excel File"}
+                  </span>
+
+                  <span className="mt-2 text-xs text-slate-500">
+                    .xlsx file · Maximum 5 MB
+                  </span>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx"
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
+                </label>
+
+                <div className="rounded-2xl bg-slate-50 p-5">
+                  <label className={labelClass}>
+                    Quantity to ADD from Excel
+                  </label>
+
+                  <select
+                    className={fieldClass}
+                    value={quantityColumn}
+                    onChange={(event) => {
+                      setPreview([]);
+                      setPreviewLoading(Boolean(file));
+                      setQuantityColumn(event.target.value);
+                    }}
+                  >
+                    {quantityOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                    <strong>Important:</strong> Quantities are added to existing
+                    stock, not replaced. Zero quantities can register new
+                    material masters. Do not import old stock balances as a new
+                    receipt.
+                  </div>
+                </div>
+              </div>
+
+              {previewLoading && (
+                <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">
+                  <Loader2 size={18} className="animate-spin" />
+                  Reading Excel file...
+                </div>
+              )}
+
+              {previewError && (
+                <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <AlertCircle size={20} className="shrink-0" />
+
+                  <div>
+                    <p className="font-bold">Excel Preview Failed</p>
+
+                    <p className="mt-1">{previewError}</p>
+                  </div>
+                </div>
+              )}
+
+              {preview.length > 0 && (
+                <div className="mt-6">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-[#001B54]">
+                        Import Preview
+                      </h3>
+
+                      <p className="text-xs text-slate-500">
+                        Verify materials before confirming.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
+                        {preview.length} Items
+                      </span>
+
+                      <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
+                        {zeroQuantityItems} Zero Qty
+                      </span>
+
+                      <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                        +{formatQty(previewQuantity)} Total Qty
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full min-w-[750px] text-left text-sm">
+                      <thead className="bg-[#001B54] text-white">
+                        <tr>
+                          {[
+                            "Item Code",
+                            "Description",
+                            "Category Handling",
+                            "UOM",
+                            "Add Qty",
+                          ].map((heading) => (
+                            <th key={heading} className="px-4 py-3">
+                              {heading}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-slate-100">
+                        {preview.slice(0, 25).map((row) => {
+                          const existing = inventory.find(
+                            (item) => item.itemCode === row.itemCode,
+                          );
+
+                          return (
+                            <tr key={row.rowNumber}>
+                              <td className="px-4 py-3 font-semibold text-[#001B54]">
+                                {row.itemCode}
+                              </td>
+
+                              <td className="px-4 py-3">{row.itemName}</td>
+
+                              <td className="px-4 py-3">
+                                {existing ? (
+                                  <span className="text-xs font-semibold text-blue-700">
+                                    {getCategory(existing)}
+                                  </span>
+                                ) : (
+                                  <span className="text-xs text-amber-700">
+                                    New: Uncategorized
+                                  </span>
+                                )}
+                              </td>
+
+                              <td className="px-4 py-3">{row.unit}</td>
+
+                              <td className="px-4 py-3 font-bold text-emerald-700">
+                                +{formatQty(row.quantity)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {preview.length > 25 && (
+                    <p className="mt-2 text-xs text-slate-500">
+                      Showing first 25 items. All validated rows will be
+                      imported.
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          ) : (
+            /* ============================
+               MANUAL STOCK INWARD
+            ============================ */
+
+            <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-[#001B54]">
+                    Manual Stock Inward
+                  </h2>
+
+                  <p className="text-xs text-slate-500">
+                    Add multiple existing or new materials under one receipt.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void loadInventory();
+                      void loadCategories();
+                    }}
+                    disabled={inventoryLoading}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-600"
+                  >
+                    <RefreshCw
+                      size={16}
+                      className={inventoryLoading ? "animate-spin" : ""}
+                    />
+                    Refresh
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={addRow}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#001B54] px-4 py-2.5 text-sm font-semibold text-white"
+                  >
+                    <Plus size={17} />
+                    Add Item
+                  </button>
+                </div>
+              </div>
+
+              {inventoryError && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {inventoryError}
+                </div>
+              )}
+
+              <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-800">
+                <strong>Existing Item:</strong> Search and select any registered
+                material, including out-of-stock items. Enter only the incoming
+                quantity.
+                <br />
+                <strong>New Item:</strong> Register a new material with complete
+                details.
+              </div>
+
+              <div className="space-y-5">
+                {rows.map((row, index) => {
+                  const selectedItem =
+                    row.itemType === "existing" ? getSelectedItem(row) : null;
+
+                  const matches =
+                    row.itemType === "existing" ? searchInventory(row) : [];
+
+                  return (
+                    <div
+                      key={row.rowId}
+                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 md:p-5"
+                    >
+                      {/* ITEM HEADER */}
+
+                      <div className="mb-4 flex items-center justify-between">
+                        <span className="text-sm font-bold text-[#001B54]">
+                          Item {index + 1}
+                        </span>
+
+                        {rows.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeRow(row.rowId)}
+                            className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                            aria-label="Remove item"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* EXISTING / NEW TOGGLE */}
+
+                      <div className="mb-5 grid gap-2 sm:grid-cols-2">
+                        {[
+                          [
+                            "existing",
+                            "Existing Item",
+                            "Replenish registered material",
+                          ],
+                          ["new", "New Item", "Register a new material"],
+                        ].map(([type, title, description]) => (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => changeItemType(row.rowId, type)}
+                            className={`rounded-xl border p-3 text-left transition ${
+                              row.itemType === type
+                                ? "border-[#C5A45D] bg-[#FFF9EA]"
+                                : "border-slate-200 bg-white"
+                            }`}
+                          >
+                            <p className="text-sm font-bold text-[#001B54]">
+                              {title}
+                            </p>
+
+                            <p className="mt-1 text-xs text-slate-500">
+                              {description}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+
+                      {row.itemType === "existing" ? (
+                        <>
+                          {/* INVENTORY SEARCH */}
+
+                          <div className="relative mb-4">
+                            <label className={labelClass}>
+                              Search Item Code / Name *
+                            </label>
+
+                            <div className="relative">
+                              <Search
+                                size={18}
+                                className="absolute left-3 top-3.5 text-slate-400"
+                              />
+
+                              <input
+                                type="text"
+                                className={`${fieldClass} pl-10 pr-10`}
+                                placeholder="Search e.g. CAR-001 or Door Handle"
+                                value={row.search}
+                                onFocus={() =>
+                                  setRows((old) =>
+                                    old.map((entry) => ({
+                                      ...entry,
+                                      searchOpen:
+                                        entry.rowId === row.rowId &&
+                                        !entry.itemCode,
+                                    })),
+                                  )
+                                }
+                                onBlur={() =>
+                                  updateRow(row.rowId, "searchOpen", false)
+                                }
+                                onChange={(event) =>
+                                  updateSearch(row.rowId, event.target.value)
+                                }
+                                onKeyDown={(event) => {
+                                  if (event.key === "Escape") {
+                                    updateRow(row.rowId, "searchOpen", false);
+                                  }
+
+                                  if (event.key === "Enter") {
+                                    event.preventDefault();
+
+                                    if (
+                                      row.searchOpen &&
+                                      matches.length === 1
+                                    ) {
+                                      selectInventoryItem(
+                                        row.rowId,
+                                        matches[0],
+                                      );
+                                    }
+                                  }
+                                }}
+                              />
+
+                              {row.search && (
+                                <button
+                                  type="button"
+                                  onClick={() => clearSelectedItem(row.rowId)}
+                                  className="absolute right-3 top-3.5 text-slate-400"
+                                >
+                                  <X size={18} />
+                                </button>
+                              )}
+                            </div>
+
+                            {/* SEARCH RESULTS */}
+
+                            {row.searchOpen && (
+                              <div className="absolute z-30 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                                {inventoryLoading ? (
+                                  <div className="flex items-center gap-2 p-4 text-sm text-slate-500">
+                                    <Loader2
+                                      size={16}
+                                      className="animate-spin"
+                                    />
+                                    Loading inventory...
+                                  </div>
+                                ) : matches.length ? (
+                                  matches.map((item) => {
+                                    const status = getStockStatus(
+                                      item.currentStock,
+                                      item.minimumStock,
+                                    );
+
+                                    return (
+                                      <button
+                                        key={item._id}
+                                        type="button"
+                                        onMouseDown={(event) =>
+                                          event.preventDefault()
+                                        }
+                                        onClick={() =>
+                                          selectInventoryItem(row.rowId, item)
+                                        }
+                                        className="flex w-full items-center justify-between gap-3 border-b border-slate-100 p-3 text-left hover:bg-blue-50"
+                                      >
+                                        <div>
+                                          <p className="text-sm font-bold text-[#001B54]">
+                                            {item.itemCode}
+                                          </p>
+
+                                          <p className="text-sm text-slate-700">
+                                            {item.itemName}
+                                          </p>
+
+                                          <p className="text-xs text-slate-500">
+                                            {getCategory(item)}
+                                          </p>
+                                        </div>
+
+                                        <div className="shrink-0 text-right">
+                                          <p className="text-sm font-bold text-slate-700">
+                                            {formatQty(item.currentStock)}{" "}
+                                            {item.unit}
+                                          </p>
+
+                                          <span
+                                            className={`rounded-full px-2 py-1 text-[10px] font-bold ${statusClass(
+                                              status,
+                                            )}`}
+                                          >
+                                            {status}
+                                          </span>
+                                        </div>
+                                      </button>
+                                    );
+                                  })
+                                ) : (
+                                  <p className="p-4 text-center text-sm text-slate-500">
+                                    No matching inventory items found.
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* SELECTED ITEM DETAILS */}
+
+                          {selectedItem && (
+                            <>
+                              <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">
+                                <CheckCircle2 size={17} />
+                                Existing inventory item selected
+                              </div>
+
+                              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                                {[
+                                  ["Item Code", selectedItem.itemCode],
+                                  [
+                                    "Description",
+                                    selectedItem.itemDescription ||
+                                      selectedItem.itemName,
+                                  ],
+                                  ["Category", getCategory(selectedItem)],
+                                  ["UOM", selectedItem.unit],
+                                ].map(([label, value]) => (
+                                  <label key={label}>
+                                    <span className={labelClass}>{label}</span>
+
+                                    <input
+                                      className={`${fieldClass} !bg-slate-100`}
+                                      value={value || "—"}
+                                      readOnly
+                                    />
+                                  </label>
+                                ))}
+                              </div>
+
+                              {getCategory(selectedItem) ===
+                                "Uncategorized" && (
+                                <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                                  This item has no assigned category. Stock
+                                  inward is allowed. Assign a category later in
+                                  Inventory Management.
+                                </p>
+                              )}
+
+                              <div className="mt-4 max-w-sm">
+                                <label className={labelClass}>
+                                  Incoming Quantity *
+                                </label>
+
+                                <input
+                                  type="number"
+                                  min="0.001"
+                                  step="0.001"
+                                  className={fieldClass}
+                                  placeholder="Enter received quantity"
+                                  value={row.quantity}
+                                  onChange={(event) =>
+                                    updateRow(
+                                      row.rowId,
+                                      "quantity",
+                                      event.target.value,
+                                    )
+                                  }
+                                />
+                              </div>
+
+                              <StockSummary
+                                currentStock={selectedItem.currentStock}
+                                quantity={row.quantity}
+                                unit={selectedItem.unit}
+                                minimumStock={selectedItem.minimumStock}
+                              />
+                            </>
+                          )}
+
+                          {row.itemCode && !selectedItem && (
+                            <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                              Selected item is unavailable. Refresh and select
+                              again.
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        /* ==================
+                           NEW ITEM FORM
+                        ================== */
+
+                        <>
+                          <div className="grid gap-4 md:grid-cols-2">
+                            <label>
+                              <span className={labelClass}>Item Code *</span>
+
+                              <input
+                                className={fieldClass}
+                                placeholder="e.g. ELE-005"
+                                value={row.itemCode}
+                                onChange={(event) =>
+                                  updateRow(
+                                    row.rowId,
+                                    "itemCode",
+                                    event.target.value.toUpperCase(),
+                                  )
+                                }
+                              />
+                            </label>
+
+                            <label>
+                              <span className={labelClass}>
+                                Item Description *
+                              </span>
+
+                              <input
+                                className={fieldClass}
+                                placeholder="e.g. LED Tube Light"
+                                value={row.itemName}
+                                onChange={(event) =>
+                                  updateRow(
+                                    row.rowId,
+                                    "itemName",
+                                    event.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+
+                            <label>
+                              <span className={labelClass}>Category *</span>
+
+                              <select
+                                className={fieldClass}
+                                value={row.category}
+                                onChange={(event) =>
+                                  updateRow(
+                                    row.rowId,
+                                    "category",
+                                    event.target.value,
+                                  )
+                                }
+                              >
+                                <option value="">
+                                  Select Store Manager Category
+                                </option>
+
+                                {categories.map((category) => (
+                                  <option key={category} value={category}>
+                                    {category}
+                                  </option>
+                                ))}
+                              </select>
+
+                              <p className="mt-1 text-xs text-slate-500">
+                                Create new categories in Add Inventory.
+                              </p>
+                            </label>
+
+                            <label>
+                              <span className={labelClass}>UOM *</span>
+
+                              <input
+                                className={fieldClass}
+                                placeholder="e.g. PCS, Nos, KG, METER"
+                                value={row.unit}
+                                onChange={(event) =>
+                                  updateRow(
+                                    row.rowId,
+                                    "unit",
+                                    event.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+
+                            <label>
+                              <span className={labelClass}>
+                                Incoming Quantity *
+                              </span>
+
+                              <input
+                                type="number"
+                                min="0.001"
+                                step="0.001"
+                                className={fieldClass}
+                                placeholder="Enter quantity"
+                                value={row.quantity}
+                                onChange={(event) =>
+                                  updateRow(
+                                    row.rowId,
+                                    "quantity",
+                                    event.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+
+                          {categoryError && (
+                            <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700">
+                              {categoryError}
+                            </p>
+                          )}
+
+                          {!categoryError && !categories.length && (
+                            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+                              No categories available. Create a category in Add
+                              Inventory first.
+                            </p>
+                          )}
+
+                          <StockSummary
+                            currentStock={0}
+                            quantity={row.quantity}
+                            unit={row.unit}
+                            minimumStock={5}
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
               <button
                 type="button"
-                onClick={() => setRows((old) => [...old, blankRow()])}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#001B54] px-4 py-2.5 text-sm font-semibold text-white"
+                onClick={addRow}
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-4 text-sm font-semibold text-[#001B54] hover:border-[#C5A45D] hover:bg-amber-50"
               >
-                <Plus size={17} />
-                Add Item
+                <Plus size={18} />
+                Add Another Material
               </button>
-            </div>
-
-            <div className="space-y-4">
-              {rows.map((row, index) => (
-                <div
-                  key={index}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
-                >
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#001B54]">
-                      Item {index + 1}
-                    </span>
-
-                    {rows.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRows((old) => old.filter((_, i) => i !== index))
-                        }
-                        className="text-red-600 hover:text-red-800"
-                        aria-label="Remove item"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-                    {[
-                      ["itemCode", "Item Code", "RDET38240"],
-                      ["itemName", "Description", "LED Tube Light"],
-                      ["category", "Category", "Electrical"],
-                      ["unit", "UOM", "Nos"],
-                      ["quantity", "Incoming Qty", "50"],
-                    ].map(([key, label, placeholder]) => (
-                      <label key={key}>
-                        <span className={labelClass}>{label}</span>
-
-                        <input
-                          className={fieldClass}
-                          type={key === "quantity" ? "number" : "text"}
-                          min={key === "quantity" ? "0.001" : undefined}
-                          step={key === "quantity" ? "0.001" : undefined}
-                          value={row[key]}
-                          placeholder={placeholder}
-                          onChange={(event) =>
-                            updateRow(index, key, event.target.value)
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+            </section>
+          )}
+        </fieldset>
 
         {/* ==================================
-            CONFIRM INWARD
+            CONFIRM STOCK INWARD
         ================================== */}
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7D8B7] bg-[#FFF9EA] p-4">
@@ -1168,6 +2029,12 @@ export default function StockInward({ onBack }) {
             <p className="mt-1 text-xs text-slate-600">
               Existing stock + received quantity = updated stock balance.
             </p>
+
+            {mode === "manual" && (
+              <p className="mt-1 text-xs font-semibold text-slate-700">
+                {rows.length} material row(s) under one receipt.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -1184,9 +2051,13 @@ export default function StockInward({ onBack }) {
               type="submit"
               disabled={
                 submitting ||
-                previewLoading ||
                 (mode === "excel" &&
-                  (!file || !preview.length || Boolean(previewError)))
+                  (previewLoading ||
+                    !file ||
+                    !preview.length ||
+                    Boolean(previewError))) ||
+                (mode === "manual" &&
+                  (inventoryLoading || Boolean(inventoryError)))
               }
               className="inline-flex items-center gap-2 rounded-xl bg-[#001B54] px-5 py-3 text-sm font-bold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -1202,9 +2073,9 @@ export default function StockInward({ onBack }) {
         </div>
       </form>
 
-      {/* ====================================
+      {/* ==================================
           SUCCESS RESPONSE
-      ==================================== */}
+      ================================== */}
 
       {result && (
         <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
@@ -1221,14 +2092,14 @@ export default function StockInward({ onBack }) {
             {[
               ["Items", result.totalRows],
               ["New Items", result.newItems],
-              ["Updated", result.updatedItems],
+              ["Updated Items", result.updatedItems],
               ["Added Qty", result.totalQuantity],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-white p-3">
                 <p className="text-xs text-slate-500">{label}</p>
 
                 <p className="mt-1 text-xl font-bold text-[#001B54]">
-                  {value ?? 0}
+                  {formatQty(value)}
                 </p>
               </div>
             ))}
@@ -1239,12 +2110,60 @@ export default function StockInward({ onBack }) {
               {result.zeroStockMasters} new zero-stock material(s) registered.
             </p>
           )}
+
+          {/* UPDATED STOCK DETAILS */}
+
+          {Array.isArray(result.items) && result.items.length > 0 && (
+            <div className="mt-5 overflow-x-auto rounded-xl border border-emerald-200 bg-white">
+              <table className="w-full min-w-[650px] text-left text-sm">
+                <thead className="bg-emerald-100 text-emerald-900">
+                  <tr>
+                    {[
+                      "Item Code",
+                      "Description",
+                      "Before",
+                      "Added",
+                      "After",
+                    ].map((heading) => (
+                      <th key={heading} className="px-4 py-3">
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100">
+                  {result.items.map((item, index) => (
+                    <tr key={`${item.itemCode}-${index}`}>
+                      <td className="px-4 py-3 font-semibold">
+                        {item.itemCode}
+                      </td>
+
+                      <td className="px-4 py-3">{item.itemName}</td>
+
+                      <td className="px-4 py-3">
+                        {formatQty(item.stockBefore)} {item.unit}
+                      </td>
+
+                      <td className="px-4 py-3 font-semibold text-blue-700">
+                        +{formatQty(item.quantity)}
+                      </td>
+
+                      <td className="px-4 py-3 font-bold text-emerald-700">
+                        {formatQty(item.stockAfter)} {item.unit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ====================================
+      {/* ==================================
           STOCK INWARD HISTORY
-      ==================================== */}
+      ================================== */}
 
       <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -1288,7 +2207,7 @@ export default function StockInward({ onBack }) {
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full min-w-[800px] text-left text-sm">
+          <table className="w-full min-w-[850px] text-left text-sm">
             <thead className="bg-slate-100 text-slate-700">
               <tr>
                 {[
@@ -1323,11 +2242,23 @@ export default function StockInward({ onBack }) {
 
                   <td className="px-4 py-3">{entry.vendorName}</td>
 
-                  <td className="px-4 py-3">{entry.source}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        entry.source === "EXCEL"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-blue-50 text-blue-700"
+                      }`}
+                    >
+                      {entry.source}
+                    </span>
+                  </td>
 
                   <td className="px-4 py-3">{entry.totalItems}</td>
 
-                  <td className="px-4 py-3 font-bold">{entry.totalQuantity}</td>
+                  <td className="px-4 py-3 font-bold">
+                    {formatQty(entry.totalQuantity)}
+                  </td>
                 </tr>
               ))}
 
