@@ -69,7 +69,7 @@ function teamOf(complaint) {
 // VALIDATE TECHNICIAN FOR NEW ASSIGNMENT
 // ======================================================
 
-function canAddTechnician(worker, category) {
+function canAddTechnician(worker) {
   if (!worker) return false;
 
   if (upper(worker.role) !== "TECHNICIAN") {
@@ -92,7 +92,7 @@ function canAddTechnician(worker, category) {
     return false;
   }
 
-  return upper(worker.department || worker.category) === upper(category);
+  return Boolean(upper(worker.department || worker.category));
 }
 
 // ======================================================
@@ -121,6 +121,7 @@ export default function AssignedTeamEditor({
   const [teamLeadId, setTeamLeadId] = useState("");
 
   const [search, setSearch] = useState("");
+  const [department, setDepartment] = useState("");
 
   const [saving, setSaving] = useState(false);
 
@@ -178,7 +179,7 @@ export default function AssignedTeamEditor({
     // New members must satisfy normal assignment rules.
 
     if (!existingIds.includes(id)) {
-      return canAddTechnician(worker, complaint?.category);
+      return canAddTechnician(worker);
     }
 
     // Existing members may become lead if available.
@@ -192,8 +193,7 @@ export default function AssignedTeamEditor({
       !["OFFLINE", "ON_LEAVE", "INACTIVE", "DELETED"].includes(
         upper(worker.status),
       ) &&
-      upper(worker.department || worker.category) ===
-        upper(complaint?.category),
+      Boolean(upper(worker.department || worker.category)),
     );
   }
 
@@ -215,6 +215,7 @@ export default function AssignedTeamEditor({
     setOriginalAssignment(assignmentSnapshot);
 
     setSearch("");
+    setDepartment("");
 
     setEditing(true);
   }
@@ -233,6 +234,7 @@ export default function AssignedTeamEditor({
     setTeamLeadId("");
 
     setSearch("");
+    setDepartment("");
 
     setOriginalAssignment("");
   }
@@ -251,23 +253,32 @@ export default function AssignedTeamEditor({
     setOriginalAssignment(assignmentSnapshot);
 
     setSearch("");
+    setDepartment("");
   }
 
   // ====================================================
   // TECHNICIAN CANDIDATES
   // ====================================================
 
+  const departments = [
+    ...new Set(
+      [...workers, ...existingTeam]
+        .map((worker) => upper(worker?.department || worker?.category))
+        .filter(Boolean),
+    ),
+  ].sort();
+
   const candidates = useMemo(() => {
     const map = new Map();
 
-    // Available category-matched Technicians.
+    // Available Technicians from all departments.
 
     workers.forEach((worker) => {
       const id = idOf(worker);
 
       if (!id) return;
 
-      if (canAddTechnician(worker, complaint?.category)) {
+      if (canAddTechnician(worker) || selectedIds.includes(id)) {
         map.set(id, worker);
       }
     });
@@ -289,6 +300,11 @@ export default function AssignedTeamEditor({
 
     return [...map.values()]
       .filter((worker) => {
+        if (
+          department &&
+          upper(worker?.department || worker?.category) !== department
+        )
+          return false;
         if (!query) return true;
 
         return [
@@ -315,7 +331,7 @@ export default function AssignedTeamEditor({
 
         return String(a?.name || "").localeCompare(String(b?.name || ""));
       });
-  }, [workers, complaint?.category, existingTeam, existingIds, search]);
+  }, [workers, existingTeam, existingIds, search, department, selectedIds]);
 
   // ====================================================
   // ADD / REMOVE TECHNICIAN
@@ -330,11 +346,7 @@ export default function AssignedTeamEditor({
 
     const worker = getTechnician(id);
 
-    if (
-      !checked &&
-      !alreadyAssigned &&
-      !canAddTechnician(worker, complaint?.category)
-    ) {
+    if (!checked && !alreadyAssigned && !canAddTechnician(worker)) {
       toast.error("This Technician is currently unavailable");
 
       return;
@@ -417,10 +429,8 @@ export default function AssignedTeamEditor({
 
       const worker = getTechnician(id);
 
-      if (!canAddTechnician(worker, complaint.category)) {
-        toast.error(
-          `${technicianName(id)} is unavailable or category-mismatched`,
-        );
+      if (!canAddTechnician(worker)) {
+        toast.error(`${technicianName(id)} is unavailable for assignment`);
 
         return;
       }
@@ -469,6 +479,7 @@ export default function AssignedTeamEditor({
       setTeamLeadId("");
 
       setSearch("");
+      setDepartment("");
 
       setOriginalAssignment("");
 
@@ -604,6 +615,24 @@ export default function AssignedTeamEditor({
               </div>
             )}
 
+            {/* DEPARTMENT FILTER */}
+            <select
+              className={INPUT}
+              value={department}
+              disabled={saving}
+              onChange={(event) => setDepartment(event.target.value)}
+            >
+              <option value="">All Departments</option>
+              {departments.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-slate-500">
+              Select Technicians across departments. Changing filters preserves
+              your selection.
+            </p>
             {/* SEARCH TECHNICIANS */}
 
             <div className="relative">
@@ -632,9 +661,10 @@ export default function AssignedTeamEditor({
 
                 const alreadyAssigned = existingIds.includes(id);
 
-                const available = canAddTechnician(worker, complaint.category);
+                const available = canAddTechnician(worker);
 
-                const disabled = saving || (!alreadyAssigned && !available);
+                const disabled =
+                  saving || (!checked && !alreadyAssigned && !available);
 
                 const isLead = checked && teamLeadId === id;
 
@@ -767,7 +797,10 @@ export default function AssignedTeamEditor({
 
                 {selectedIds.map((id) => (
                   <option key={id} value={id} disabled={!canBeLead(id)}>
-                    {technicianName(id)}
+                    {technicianName(id)} —{" "}
+                    {getTechnician(id)?.department ||
+                      getTechnician(id)?.category ||
+                      "Department unavailable"}
                     {!canBeLead(id) ? " — Unavailable" : ""}
                   </option>
                 ))}

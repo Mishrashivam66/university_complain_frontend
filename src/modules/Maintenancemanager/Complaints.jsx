@@ -241,14 +241,15 @@ function isOverdue(c, now) {
   return Number.isFinite(time) && time < now;
 }
 
-function technicianMatches(w, category) {
+function technicianMatches(w, category = "") {
   return (
     upper(w.role) === "TECHNICIAN" &&
     w.isActive !== false &&
     w.isDeleted !== true &&
     w.canScheduleAssignment !== false &&
     !["INACTIVE", "DELETED", "ON_LEAVE", "OFFLINE"].includes(upper(w.status)) &&
-    upper(w.department || w.category) === upper(category)
+    Boolean(String(w.department || w.category || "").trim()) &&
+    (!category || upper(w.department || w.category) === upper(category))
   );
 }
 
@@ -400,6 +401,7 @@ export default function Complaints() {
   // MULTIPLE TECHNICIANS
   const [selectedWorkerIds, setSelectedWorkerIds] = useState([]);
   const [technicianSearch, setTechnicianSearch] = useState("");
+  const [technicianDepartment, setTechnicianDepartment] = useState("");
 
   // REWORK
   const [reassignWorkerId, setReassignWorkerId] = useState("");
@@ -678,6 +680,13 @@ export default function Complaints() {
     ? workers.filter((w) => technicianMatches(w, selected.category))
     : [];
 
+  const eligibleWorkers = selected
+    ? workers.filter((w) => technicianMatches(w))
+    : [];
+  const technicianDepartments = [
+    ...new Set(eligibleWorkers.map((w) => upper(w.department || w.category))),
+  ].sort();
+
   const selectedTeam = assignedTeamOf(selected);
 
   const teamWithDetails = selectedTeam.map(
@@ -875,6 +884,7 @@ export default function Complaints() {
 
     setSelectedWorkerIds([]);
     setTechnicianSearch("");
+    setTechnicianDepartment("");
 
     setReassignWorkerId("");
     setMaterials([newMaterial()]);
@@ -915,11 +925,11 @@ export default function Complaints() {
       return;
     }
 
-    const valid = new Set(matchingWorkers.map((w) => idOf(w._id)));
+    const valid = new Set(eligibleWorkers.map((w) => idOf(w._id)));
 
     if (selectedWorkerIds.some((id) => !valid.has(id))) {
       toast.error(
-        "One or more selected Technicians are unavailable or category-mismatched",
+        "One or more selected Technicians are unavailable for assignment",
       );
       return;
     }
@@ -1240,11 +1250,15 @@ export default function Complaints() {
     );
   }
 
-  const filteredTechnicians = matchingWorkers.filter((w) =>
-    [w.name, w.technicianId, w.employeeId]
-      .join(" ")
-      .toLowerCase()
-      .includes(lower(technicianSearch)),
+  const filteredTechnicians = eligibleWorkers.filter(
+    (w) =>
+      (!technicianDepartment ||
+        upper(w.department || w.category) === technicianDepartment) &&
+      [w.name, w.technicianId, w.employeeId, w.department, w.category]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(lower(technicianSearch)),
   );
 
   // =====================================================
@@ -1906,6 +1920,7 @@ export default function Complaints() {
 
                             <p className="text-[10px] text-slate-500">
                               {w?.technicianId || w?.employeeId || ""}
+                              {` · ${w?.department || w?.category || "General"}`}
                             </p>
                           </div>
 
@@ -1935,10 +1950,28 @@ export default function Complaints() {
                       <p className="text-xs text-slate-600">
                         Category: <b>{selected.category}</b>
                         {" · "}
-                        First selected Technician = Team Lead
+                        Choose Team Lead from selected Technicians
                       </p>
 
                       {/* SEARCH */}
+                      <select
+                        className={INPUT}
+                        value={technicianDepartment}
+                        disabled={!available.workers || working}
+                        onChange={(e) =>
+                          setTechnicianDepartment(e.target.value)
+                        }
+                      >
+                        <option value="">All Departments</option>
+                        {technicianDepartments.map((department) => (
+                          <option key={department} value={department}>
+                            {department}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-slate-500">
+                        Select Technicians from one or multiple departments.
+                      </p>
 
                       <input
                         type="search"
@@ -1984,6 +2017,7 @@ export default function Complaints() {
                                     w.employeeId ||
                                     "Technician"}
 
+                                  {` · ${w.department || w.category || "General"}`}
                                   {w.shift ? ` · ${w.shift} shift` : ""}
                                 </p>
                               </div>
@@ -2024,10 +2058,34 @@ export default function Complaints() {
 
                           <p className="mt-1">
                             Team Lead:{" "}
-                            {matchingWorkers.find(
+                            {eligibleWorkers.find(
                               (w) => idOf(w._id) === selectedWorkerIds[0],
                             )?.name || "—"}
                           </p>
+                          <select
+                            className={`${INPUT} mt-2`}
+                            aria-label="Team Lead"
+                            value={selectedWorkerIds[0]}
+                            disabled={working}
+                            onChange={(e) =>
+                              setSelectedWorkerIds((old) => [
+                                e.target.value,
+                                ...old.filter((id) => id !== e.target.value),
+                              ])
+                            }
+                          >
+                            {selectedWorkerIds.map((id) => {
+                              const w = workers.find(
+                                (item) => idOf(item._id) === id,
+                              );
+                              return (
+                                <option key={id} value={id}>
+                                  {w?.name || id} ·{" "}
+                                  {w?.department || w?.category || "General"}
+                                </option>
+                              );
+                            })}
+                          </select>
                         </div>
                       )}
 
