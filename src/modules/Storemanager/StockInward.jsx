@@ -1055,7 +1055,7 @@ export default function StockInward({ onBack }) {
             return {
               itemCode,
               quantity,
-              existingOnly: true,
+              existingOnly: false,
             };
           }
 
