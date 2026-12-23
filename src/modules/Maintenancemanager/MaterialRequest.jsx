@@ -6,7 +6,6 @@ import axios from "axios";
 import api from "../../services/api";
 
 import toast from "react-hot-toast";
-
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
@@ -26,6 +25,25 @@ import {
 } from "lucide-react";
 
 const CATALOG_API = "/maintenance/material-requests/catalog";
+
+function needsReview(request) {
+  return (
+    request.requestSource === "TECHNICIAN" &&
+    request.managerApprovalStatus === "PENDING"
+  );
+}
+
+function requestLabel(request) {
+  if (needsReview(request)) return "Awaiting Maintenance approval";
+  if (request.managerApprovalStatus === "REJECTED")
+    return "Rejected by Maintenance";
+  if (
+    request.managerApprovalStatus === "APPROVED" &&
+    request.status === "PENDING"
+  )
+    return "Pending at Store";
+  return request.status;
+}
 
 const MaterialRequest = () => {
   // ======================================
@@ -107,6 +125,11 @@ const MaterialRequest = () => {
 
   const { refreshKey } = useRealtime();
 
+  const [reviewing, setReviewing] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const reviewLock = useRef(false);
+  const pendingReviews = requests.filter(needsReview);
+
   const fetchSequenceRef = useRef(0);
 
   const lastRefreshKeyRef = useRef(refreshKey);
@@ -175,6 +198,7 @@ const MaterialRequest = () => {
 
     if (sequence !== fetchSequenceRef.current) return;
 
+    setLoadError(materialResult.status !== "fulfilled");
     if (materialResult.status === "fulfilled") {
       setRequests(materialResult.value?.data?.requests || []);
     } else {
@@ -191,7 +215,7 @@ const MaterialRequest = () => {
       if (mode === "initial") setGeneralRequests([]);
     }
 
-    if (mode === "initial") setLoading(false);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -217,6 +241,68 @@ const MaterialRequest = () => {
     void loadCatalog(true);
   }, [refreshKey, fetchAllData, loadCatalog]);
 
+  const reviewRequest = async (request, approve) => {
+    if (reviewLock.current || !needsReview(request)) return;
+    let remarks = "";
+    if (approve) {
+      if (
+        !window.confirm(
+          "Approve all requested quantities for " +
+            request.requestId +
+            " and send to Store?",
+        )
+      )
+        return;
+    } else {
+      const input = window.prompt(
+        "Enter a rejection reason (5–1000 characters)",
+      );
+      if (input === null) return;
+      remarks = input.trim();
+      if (remarks.length < 5 || remarks.length > 1000) {
+        toast.error("Rejection reason must contain 5–1000 characters.");
+        return;
+      }
+    }
+
+    reviewLock.current = true;
+    setReviewing(request._id);
+    try {
+      const action = approve ? "manager-approve" : "manager-reject";
+      const { data } = await axios.put(
+        MATERIAL_API + "/" + request._id + "/" + action,
+        { remarks },
+        { headers: getHeaders() },
+      );
+      if (!data?.success) throw new Error(data?.message || "Decision failed");
+      fetchSequenceRef.current++;
+      setRequests((prev) =>
+        prev.map((r) =>
+          r._id !== request._id
+            ? r
+            : {
+                ...r,
+                managerApprovalStatus: approve ? "APPROVED" : "REJECTED",
+                status: approve ? r.status : "REJECTED",
+                managerRemarks: remarks,
+                ...data.request,
+              },
+        ),
+      );
+      toast.success(
+        approve ? "Approved and sent to Store" : "Request rejected",
+      );
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message || err.message || "Unable to save decision",
+      );
+    } finally {
+      await fetchAllData("silent");
+      reviewLock.current = false;
+      setReviewing("");
+    }
+  };
+
   const fetchMaterialRequests = async () => fetchAllData("silent");
 
   const fetchGeneralRequests = async () => fetchAllData("silent");
@@ -231,6 +317,7 @@ const MaterialRequest = () => {
 
     return (
       requests.find((request) => {
+        if (request.managerApprovalStatus === "REJECTED") return false;
         const complaintId =
           typeof request?.complaint === "object"
             ? request?.complaint?._id
@@ -737,6 +824,83 @@ const MaterialRequest = () => {
         </div>
       </div>
 
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-[#001B54]">
+            Technician material approvals
+          </h2>
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-900">
+            {pendingReviews.length} pending
+          </span>
+        </div>
+        {loadError && (
+          <p role="alert" className="mt-3 text-red-700">
+            Unable to refresh requests. Use Refresh to try again.
+          </p>
+        )}
+        {!loadError && !pendingReviews.length && (
+          <p className="mt-2 text-sm text-slate-500">
+            No technician requests awaiting approval.
+          </p>
+        )}
+        {pendingReviews.map((r) => (
+          <article
+            key={r._id}
+            className="mt-4 rounded-2xl border border-slate-200 p-4"
+          >
+            <p className="text-sm font-semibold text-slate-600">
+              {r.requestId} · {formatDate(r.createdAt)}
+            </p>
+            <h3 className="mt-1 font-bold text-[#001B54]">
+              {r.complaint?.complaintId || "Complaint"} ·{" "}
+              {r.complaint?.title ||
+                r.complaint?.category ||
+                "Material request"}
+            </h3>
+            <p className="mt-2 text-sm">
+              Requested by{" "}
+              {r.requestedBy?.name || r.assignedWorker?.name || "Technician"}
+            </p>
+            <p className="my-3 break-words rounded-lg bg-blue-50 p-3">
+              {r.reason}
+            </p>
+            <ul className="divide-y">
+              {r.materials?.map((m) => (
+                <li key={m._id} className="flex justify-between gap-4 py-2">
+                  <span>{m.itemName}</span>
+                  <strong>
+                    {m.quantity} {m.unit}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={!!reviewing || loadError}
+                onClick={() => reviewRequest(r, true)}
+                className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white disabled:opacity-50"
+              >
+                Approve &amp; Send to Store
+              </button>
+              <button
+                type="button"
+                disabled={!!reviewing || loadError}
+                onClick={() => reviewRequest(r, false)}
+                className="rounded-xl border border-red-200 px-4 py-3 font-semibold text-red-700 disabled:opacity-50"
+              >
+                Reject
+              </button>
+              {reviewing === r._id && (
+                <span role="status" className="self-center">
+                  Saving…
+                </span>
+              )}
+            </div>
+          </article>
+        ))}
+      </section>
+
       <div
         className="
 
@@ -1234,7 +1398,7 @@ const MaterialRequest = () => {
 
                       `}
                   >
-                    {existingRequest.status}
+                    {requestLabel(existingRequest)}
                   </span>
                 </div>
               </div>
@@ -1318,13 +1482,15 @@ const MaterialRequest = () => {
 
 
 
-                            ${getItemStatusColor(material.status)}
+                            ${getItemStatusColor(existingRequest.managerApprovalStatus === "REJECTED" ? "REJECTED" : material.status)}
 
 
 
                           `}
                     >
-                      {material.status}
+                      {existingRequest.managerApprovalStatus === "REJECTED"
+                        ? "REJECTED"
+                        : material.status}
                     </span>
                   </div>
                 ))}
@@ -2189,7 +2355,7 @@ const MaterialRequest = () => {
 
                           `}
                       >
-                        {request.status}
+                        {requestLabel(request)}
                       </span>
                     </div>
                   </div>
@@ -2383,7 +2549,7 @@ const MaterialRequest = () => {
 
                       `}
                     >
-                      {request.status}
+                      {requestLabel(request)}
                     </span>
                   </div>
 
@@ -2472,13 +2638,15 @@ const MaterialRequest = () => {
 
 
 
-                                  ${getItemStatusColor(material.status)}
+                                  ${getItemStatusColor(request.managerApprovalStatus === "REJECTED" ? "REJECTED" : material.status)}
 
 
 
                                 `}
                             >
-                              {material.status}
+                              {request.managerApprovalStatus === "REJECTED"
+                                ? "REJECTED"
+                                : material.status}
                             </span>
                           </div>
                         </div>
@@ -2486,6 +2654,11 @@ const MaterialRequest = () => {
                     </div>
 
                     <div className="mt-4 text-sm text-gray-500">
+                      {request.managerApprovalStatus === "REJECTED" && (
+                        <p className="mb-2 text-red-700">
+                          {request.managerRemarks}
+                        </p>
+                      )}
                       Created: {formatDate(request.createdAt)}
                     </div>
                   </div>
